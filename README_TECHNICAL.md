@@ -91,7 +91,7 @@ flowchart LR
 | `resources/views` | Presentation rendering |
 | `database` | Migrations, factories, seeders, schema evolution |
 | `tests` | Unit, feature, characterization, regression, architecture tests |
-| `docs` | ADRs, blueprints, lifecycle evidence, audits, runbooks, handoffs |
+| `docs` | Structure and maintenance rules |
 
 ### Structural Signals
 
@@ -477,27 +477,9 @@ This distinction exists because a timezone repair that changes the wrong field i
 
 ---
 
-## Documentation as an Engineering Control
+## Maintenance
 
-The repository uses documentation as part of the change-management system rather than only as prose for readers.
-
-| Path | Purpose |
-|---|---|
-| `docs/01_standards/` | Engineering and workflow standards |
-| `docs/02_architecture/adr/` | Durable architecture/domain decisions |
-| `docs/03_blueprints/` | Implementation plans, source maps, matrices |
-| `docs/04_lifecycle/` | Active lifecycle work |
-| `docs/05_audits/` | Audit evidence |
-| `docs/99_archive/` | Closed lifecycle work and historical proof |
-
-Stable entrypoints:
-
-- [`docs/0001_docs_help.md`](docs/0001_docs_help.md)
-- [`docs/README.md`](docs/README.md)
-
-The public README stays readable; deep lifecycle evidence stays in the documentation tree.
-
----
+[Structure](docs/BLUEPRINT.md) · [Working rules](docs/MAINTENANCE.md)
 
 ## Verification
 

@@ -17,17 +17,6 @@ Legacy compatibility means:
 - do not claim idempotency without rerun proof
 - do not claim finance correctness from seed data alone
 
-## Source Of Truth
-
-Read these documents before changing seeders:
-
-- docs/03_blueprints/seeder/0001_legacy_to_clean.md
-- docs/03_blueprints/seeder/0002_legacy_to_clean_manifest.md
-- docs/02_architecture/adr/0023_seeder_credential_and_environment_safety.md
-- docs/03_blueprints/security/0010_seeder_safety.md
-- docs/99_archive/handoff/v2/seedernew/0002_seedernew_finance_blueprint_adr.md
-- docs/99_archive/handoff/v2/seedernew/0004_seedernew_scenario_matrix.md
-
 ## Current Direction
 
 The clean seeder system must move toward:
