@@ -92,7 +92,7 @@ help:
 	@echo "    make pushc                          Run push wrapper and clear terminal"
 
 docs-help:
-	@cat docs/0001_docs_help.md
+	@cat docs/BLUEPRINT.md docs/MAINTENANCE.md
 # <<< docs targets <<<
 
 

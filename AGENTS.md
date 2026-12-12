@@ -1,22 +1,7 @@
-# AGENTS.md
+# GlassPos
 
-## Repository instruction source
-
-This repository uses `docs/01_standards` as the canonical AI_RULES package.
-
-Before giving technical guidance, planning implementation, editing files, or proposing commands, read and follow:
-
-1. `docs/01_standards/0001_index.md`
-2. `docs/01_standards/0002_decision_policy.md`
-3. `docs/01_standards/0003_gpt_bootstrap_prompt.md`
-4. `docs/01_standards/0004_session_start_protocol.md`
-5. `docs/01_standards/core/0010_scope_and_facts.md`
-6. `docs/01_standards/core/0011_blueprint_first.md`
-7. `docs/01_standards/core/0012_step_by_step_execution.md`
-8. `docs/01_standards/core/0013_proof_and_progress.md`
-9. `docs/01_standards/workflow/0020_response_structure.md`
-10. `docs/01_standards/workflow/0021_active_step_policy.md`
-11. `docs/01_standards/output/0033_terminal_command_delivery.md`
+Read [structure](docs/BLUEPRINT.md) and [maintenance rules](docs/MAINTENANCE.md).
+Keep only current structure, rules and unresolved goals in docs. Record results in issues or PRs.
 
 If the user names a blueprint, ADR, handoff, error log, branch, commit, or command output, that reference defines the active scope until the user changes it.
 

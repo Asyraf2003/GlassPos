@@ -4,7 +4,7 @@ Use this guide to run GlassPos locally for development, QA, technical review, or
 
 - Product overview: [`README.md`](README.md)
 - Engineering details: [`README_TECHNICAL.md`](README_TECHNICAL.md)
-- Documentation map: [`docs/0001_docs_help.md`](docs/0001_docs_help.md)
+- Documentation map: [Structure](docs/BLUEPRINT.md)
 
 ## Requirements
 
@@ -187,6 +187,4 @@ Date-only business fields must not be shifted as part of timestamp repair.
 1. [`README.md`](README.md) — product and portfolio overview.
 2. [`README_SETUP.md`](README_SETUP.md) — local setup and verification.
 3. [`README_TECHNICAL.md`](README_TECHNICAL.md) — architecture, engineering evidence, domains, and failure classes.
-4. [`docs/0001_docs_help.md`](docs/0001_docs_help.md) — standards, ADRs, blueprints, lifecycle evidence, audits, and archive navigation.
-
-Do not start by reading every file under `docs/`. The repository has 491 tracked Markdown files. There are more dignified ways to lose an afternoon.
+4. [Maintenance](docs/MAINTENANCE.md) — working rules.

@@ -185,7 +185,7 @@ GlassPos follows a **Hexagonal / Ports and Adapters** direction so business beha
 | `app/Adapters/Out` | persistence, projections, reporting queries, infrastructure |
 | `resources/views` | presentation rendering |
 | `tests` | unit, feature, characterization, regression, architecture tests |
-| `docs` | ADRs, blueprints, audits, lifecycle evidence, runbooks, handoffs |
+| `docs` | Structure and maintenance rules |
 
 <details>
 <summary><strong>Architecture composition</strong></summary>
@@ -299,7 +299,8 @@ Production database dumps, customer records, credentials, and operational secret
 |---|---|
 | [`README_SETUP.md`](README_SETUP.md) | local installation, demo data, run and verification commands |
 | [`README_TECHNICAL.md`](README_TECHNICAL.md) | engineering snapshot, architecture, domain boundaries, verification evidence |
-| [`docs/0001_docs_help.md`](docs/0001_docs_help.md) | standards, ADRs, blueprints, lifecycle records and archives |
+| [Structure](docs/BLUEPRINT.md) | module boundaries |
+| [Maintenance](docs/MAINTENANCE.md) | working rules |
 
 Quick entrypoint:
 
