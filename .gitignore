@@ -25,3 +25,6 @@ Thumbs.db
 
 # Local/private DB schema parity proof artifacts
 /docs/04_lifecycle/db_schema_parity/
+
+# Debug maps shipped by third-party packages
+/public/assets/extensions/**/*.map

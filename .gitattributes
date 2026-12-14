@@ -9,3 +9,7 @@
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
+
+# Keep third-party libraries and build output out of language statistics.
+public/assets/extensions/** linguist-vendored
+public/assets/compiled/** linguist-generated
