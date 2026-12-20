@@ -38,6 +38,7 @@ final class CashierPaymentBrowserPayloadFeatureTest extends TestCase
                 $this->seedServiceDetailBase('intent-service', 'Service', $total, ServiceDetail::PART_SOURCE_NONE);
                 $this->seedServiceOnlyCurrentRevision($noteId, $noteId.'-r001', 'intent-service', 'Browser intent', $date, $total, 'Service', $total);
                 $this->actingAs($cashier)->post(route('cashier.notes.payments.store', ['noteId' => $noteId]), [
+                    'idempotency_key' => 'browser-detail-payment',
                     'selected_row_ids' => [$payload['selected_row_ids[]']],
                     'payment_scope' => $intent < $total ? 'partial' : null,
                     'payment_method' => $payload['method'], 'paid_at' => $date,

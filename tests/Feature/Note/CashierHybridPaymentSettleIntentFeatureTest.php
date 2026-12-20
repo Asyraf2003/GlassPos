@@ -23,6 +23,7 @@ final class CashierHybridPaymentSettleIntentFeatureTest extends TestCase
         $this->seedMixedNote();
 
         $response = $this->actingAs($user)->post(route('cashier.notes.payments.store', ['noteId' => 'note-1']), [
+            'idempotency_key' => 'cashier-payment',
             'selected_row_ids' => [
                 'wi-1::service_store_stock_part::ssl-1',
                 'wi-1::service_fee::wi-1',

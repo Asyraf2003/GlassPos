@@ -15,7 +15,9 @@ use App\Application\Note\Services\NoteHistoryProjectionService;
 use App\Application\Shared\DTO\Result;
 use App\Core\Shared\Exceptions\DomainException;
 use App\Ports\Out\AuditLogPort;
+use App\Ports\Out\IdempotencyClaimConflictException;
 use App\Ports\Out\Note\NoteWriterPort;
+use App\Application\Note\Services\DeleteTransactionWorkspaceDraftOperation;
 use App\Ports\Out\TransactionManagerPort;
 use Throwable;
 
@@ -24,6 +26,7 @@ final class CreateTransactionWorkspaceHandler
     public function __construct(
         private readonly NoteWriterPort $notes,
         private readonly CreateTransactionWorkspaceIdempotencyService $idempotency,
+        private readonly DeleteTransactionWorkspaceDraftOperation $drafts,
         private readonly TransactionManagerPort $transactions,
         private readonly CreateTransactionWorkspaceNoteFactory $noteFactory,
         private readonly CreateTransactionWorkspaceWorkItemPersister $items,
@@ -77,9 +80,17 @@ final class CreateTransactionWorkspaceHandler
             $result = $this->results->build($note, $paymentSummary);
 
             $this->idempotency->succeed($payload, $result);
+            $draftActor = trim((string) ($payload['_actor_id'] ?? ''));
+            if ($draftActor !== '') {
+                $this->drafts->deleteForActorAndWorkspace($draftActor, 'create');
+            }
             $this->transactions->commit();
 
             return $result;
+        } catch (IdempotencyClaimConflictException $e) {
+            $this->transactions->rollBack();
+
+            return $this->idempotency->replay($payload) ?? throw $e;
         } catch (DomainException $e) {
             if ($started) {
                 $this->transactions->rollBack();

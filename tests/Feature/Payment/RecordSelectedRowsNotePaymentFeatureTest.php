@@ -81,6 +81,7 @@ final class RecordSelectedRowsNotePaymentFeatureTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)->post(route('cashier.notes.payments.store', ['noteId' => 'note-1']), [
+            'idempotency_key' => 'cashier-payment',
             'selected_row_ids' => ['wi-2::service_fee::wi-2'],
             'payment_scope' => 'partial',
             'payment_method' => 'cash',
@@ -117,6 +118,7 @@ final class RecordSelectedRowsNotePaymentFeatureTest extends TestCase
         $response = $this->from(route('cashier.notes.show', ['noteId' => 'note-1']))
             ->actingAs($user)
             ->post(route('cashier.notes.payments.store', ['noteId' => 'note-1']), [
+                'idempotency_key' => 'cashier-payment',
                 'selected_row_ids' => [],
                 'payment_scope' => 'partial',
                 'payment_method' => 'cash',

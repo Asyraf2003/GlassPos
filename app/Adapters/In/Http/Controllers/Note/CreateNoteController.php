@@ -6,6 +6,9 @@ namespace App\Adapters\In\Http\Controllers\Note;
 
 use App\Adapters\In\Http\Requests\Note\CreateNoteRequest;
 use App\Application\Note\UseCases\CreateNoteHandler;
+use App\Application\Note\Services\CreateTransactionWorkspaceIdempotencyService;
+use App\Application\Shared\DTO\Result;
+use App\Ports\Out\IdempotencyClaimConflictException;
 use App\Ports\Out\TransactionManagerPort;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
@@ -18,12 +21,20 @@ final class CreateNoteController extends Controller
         CreateNoteHandler $createNote,
         CreateNoteRowsAction $addRows,
         TransactionManagerPort $transactions,
+        CreateTransactionWorkspaceIdempotencyService $idempotency,
     ): RedirectResponse {
         $data = $request->validated();
+
+        $data['_actor_id'] = (string) $request->user()?->getAuthIdentifier();
+        $replay = $idempotency->replay($data);
+        if ($replay !== null) {
+            return $this->replayResponse($replay);
+        }
 
         $transactions->begin();
 
         try {
+            $idempotency->start($data);
             $createResult = $createNote->handle(
                 (string) $data['customer_name'],
                 is_string($data['customer_phone'] ?? null) ? $data['customer_phone'] : null,
@@ -58,16 +69,30 @@ final class CreateNoteController extends Controller
                 ])->withInput();
             }
 
+            $idempotency->succeed($data, Result::success(['note' => ['id' => $noteId]]));
             $transactions->commit();
 
             return redirect()
                 ->route('cashier.notes.show', ['noteId' => $noteId])
                 ->with('success', 'Nota berhasil dibuat.');
+        } catch (IdempotencyClaimConflictException $e) {
+            $transactions->rollBack();
+
+            return $this->replayResponse($idempotency->replay($data) ?? throw $e);
         } catch (Throwable $e) {
             $transactions->rollBack();
 
             throw $e;
         }
+    }
+
+    private function replayResponse(Result $result): RedirectResponse
+    {
+        if ($result->isFailure()) {
+            return back()->withErrors(['note' => $result->message()])->withInput();
+        }
+
+        return redirect()->route('cashier.notes.show', ['noteId' => $result->data()['note']['id']]);
     }
 
     /**

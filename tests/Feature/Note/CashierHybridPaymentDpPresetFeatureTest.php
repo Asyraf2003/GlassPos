@@ -23,6 +23,7 @@ final class CashierHybridPaymentDpPresetFeatureTest extends TestCase
         $this->seedMixedNote();
 
         $response = $this->actingAs($user)->post(route('cashier.notes.payments.store', ['noteId' => 'note-1']), [
+            'idempotency_key' => 'cashier-payment',
             'selected_row_ids' => ['wi-1::service_fee::wi-1'],
             'payment_scope' => 'partial',
             'amount_paid' => '20000',

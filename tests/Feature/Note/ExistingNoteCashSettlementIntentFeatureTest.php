@@ -103,6 +103,7 @@ final class ExistingNoteCashSettlementIntentFeatureTest extends TestCase
         $this->seedServiceDetailBase('boundary-service', 'Service', 100000, ServiceDetail::PART_SOURCE_NONE);
         $this->seedServiceOnlyCurrentRevision('boundary-note', 'boundary-note-r001', 'boundary-service', 'Payment boundary', $date, 100000, 'Service', 100000);
         $response = $this->actingAs($cashier)->post(route('cashier.notes.payments.store', ['noteId' => 'boundary-note']), [
+            'idempotency_key' => 'payment-boundary',
             'selected_row_ids' => ['boundary-service'], 'payment_method' => $method, 'payment_scope' => $scope,
             'amount_paid' => $intent, 'amount_received' => $tender, 'paid_at' => $date,
         ]);

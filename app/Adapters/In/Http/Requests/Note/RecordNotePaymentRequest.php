@@ -31,7 +31,7 @@ final class RecordNotePaymentRequest extends FormRequest
             'paid_at' => ['required', 'date_format:Y-m-d'],
             'amount_paid' => ['required_if:payment_scope,partial', 'nullable', 'integer', 'min:1'],
             'amount_received' => ['nullable', 'integer', 'min:1'],
-            'idempotency_key' => ['nullable', 'string', 'max:120'],
+            'idempotency_key' => ['required', 'string', 'max:120'],
         ];
     }
 

@@ -27,7 +27,8 @@ final class CreateNoteHttpFeatureTest extends TestCase
             'role' => 'kasir',
         ]);
 
-        $response = $this->actingAs($user)->post('/notes/create', [
+        $payload = [
+            'idempotency_key' => 'legacy-create',
             'customer_name' => 'Budi Santoso',
             'customer_phone' => '08123456789',
             'transaction_date' => '2026-03-14',
@@ -39,7 +40,11 @@ final class CreateNoteHttpFeatureTest extends TestCase
                     'service_notes' => 'Ganti oli dan cek rem',
                 ],
             ],
-        ]);
+        ];
+        $response = $this->actingAs($user)->post('/notes/create', $payload);
+        $this->post('/notes/create', $payload)->assertRedirect($response->headers->get('Location'));
+        $this->post('/notes/create', ['customer_name' => 'Different'] + $payload)->assertSessionHasErrors('note');
+        $this->assertDatabaseCount('notes', 1);
 
         $note = DB::table('notes')
             ->where('customer_name', 'Budi Santoso')

@@ -16,9 +16,9 @@ final class StoreTransactionWorkspaceExternalPurchaseLineNormalizer
 
         return [
             'label' => self::trimOrNull($line['label'] ?? null),
-            'qty' => self::integerOrNull($line['qty'] ?? null),
-            'unit_cost_rupiah' => self::integerOrNull($line['unit_cost_rupiah'] ?? null),
-            'total_rupiah' => self::integerOrNull($line['total_rupiah'] ?? null),
+            'qty' => NoteIntegerInput::parse($line['qty'] ?? null, 'qty'),
+            'unit_cost_rupiah' => NoteIntegerInput::parse($line['unit_cost_rupiah'] ?? null, 'unit_cost_rupiah'),
+            'total_rupiah' => NoteIntegerInput::parse($line['total_rupiah'] ?? null, 'total_rupiah'),
         ];
     }
 
@@ -46,20 +46,5 @@ final class StoreTransactionWorkspaceExternalPurchaseLineNormalizer
         $trimmed = trim($value);
 
         return $trimmed === '' ? null : $trimmed;
-    }
-
-    private static function integerOrNull(mixed $value): ?int
-    {
-        if (is_int($value)) {
-            return $value;
-        }
-
-        if (! is_string($value)) {
-            return null;
-        }
-
-        $cleaned = preg_replace('/[^0-9]/', '', $value);
-
-        return is_string($cleaned) && $cleaned !== '' ? (int) $cleaned : null;
     }
 }

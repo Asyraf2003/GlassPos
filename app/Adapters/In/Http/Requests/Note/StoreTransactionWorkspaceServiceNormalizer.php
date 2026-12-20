@@ -16,7 +16,7 @@ final class StoreTransactionWorkspaceServiceNormalizer
 
         return [
             'name' => self::trimOrNull($service['name'] ?? null),
-            'price_rupiah' => self::integerOrNull($service['price_rupiah'] ?? null),
+            'price_rupiah' => NoteIntegerInput::parse($service['price_rupiah'] ?? null, 'price_rupiah'),
             'notes' => self::trimOrNull($service['notes'] ?? null),
         ];
     }
@@ -30,20 +30,5 @@ final class StoreTransactionWorkspaceServiceNormalizer
         $trimmed = trim($value);
 
         return $trimmed === '' ? null : $trimmed;
-    }
-
-    private static function integerOrNull(mixed $value): ?int
-    {
-        if (is_int($value)) {
-            return $value;
-        }
-
-        if (! is_string($value)) {
-            return null;
-        }
-
-        $cleaned = preg_replace('/[^0-9]/', '', $value);
-
-        return is_string($cleaned) && $cleaned !== '' ? (int) $cleaned : null;
     }
 }

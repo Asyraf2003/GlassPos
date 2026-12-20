@@ -30,9 +30,9 @@ final class CreateNoteRowInputNormalizer
         return [
             'line_type' => $this->trimOrNull($row['line_type'] ?? null),
             'product_id' => $this->trimOrNull($row['product_id'] ?? null),
-            'qty' => $this->toNullableInt($row['qty'] ?? null),
+            'qty' => NoteIntegerInput::parse($row['qty'] ?? null, 'qty'),
             'service_name' => $this->trimOrNull($row['service_name'] ?? null),
-            'service_price_rupiah' => $this->toNullableInt($row['service_price_rupiah'] ?? null),
+            'service_price_rupiah' => NoteIntegerInput::parse($row['service_price_rupiah'] ?? null, 'service_price_rupiah'),
             'service_notes' => $this->trimOrNull($row['service_notes'] ?? null),
         ];
     }
@@ -46,28 +46,5 @@ final class CreateNoteRowInputNormalizer
         $trimmed = trim($value);
 
         return $trimmed === '' ? null : $trimmed;
-    }
-
-    private function toNullableInt(mixed $value): ?int
-    {
-        if ($value === null || $value === '') {
-            return null;
-        }
-
-        if (is_int($value)) {
-            return $value;
-        }
-
-        if (! is_string($value)) {
-            return null;
-        }
-
-        $trimmed = trim($value);
-
-        if ($trimmed === '' || ! preg_match('/^-?\d+$/', $trimmed)) {
-            return null;
-        }
-
-        return (int) $trimmed;
     }
 }

@@ -7,6 +7,7 @@ namespace App\Application\Note\UseCases;
 use App\Application\Note\Services\CreateNoteRevisionIdempotencyService;
 use App\Core\Shared\Exceptions\DomainException;
 use App\Ports\Out\IdempotencyClaimConflictException;
+use App\Application\Note\Services\DeleteTransactionWorkspaceDraftOperation;
 use App\Ports\Out\TransactionManagerPort;
 use Throwable;
 
@@ -15,6 +16,7 @@ final class CreateNoteRevisionHandler
     public function __construct(
         private readonly CreateNoteRevisionWorkflow $workflow,
         private readonly CreateNoteRevisionIdempotencyService $idempotency,
+        private readonly DeleteTransactionWorkspaceDraftOperation $drafts,
         private readonly TransactionManagerPort $transactions,
     ) {}
 
@@ -24,6 +26,7 @@ final class CreateNoteRevisionHandler
         array $payload,
         ?string $actorId = null,
         bool $enforceWorkspaceEditability = true,
+        bool $clearEditDraft = false,
     ): CreateNoteRevisionResult {
         $started = false;
         $payload['_note_root_id'] = trim($noteRootId);
@@ -54,6 +57,10 @@ final class CreateNoteRevisionHandler
             }
             $this->idempotency->succeed($payload, trim($noteRootId), $result);
 
+            $draftActor = trim((string) ($payload['_actor_id'] ?? ''));
+            if ($draftActor !== '' && $clearEditDraft) {
+                $this->drafts->deleteForActorAndWorkspace($draftActor, 'edit:'.trim($noteRootId));
+            }
             $this->transactions->commit();
 
             return $result;

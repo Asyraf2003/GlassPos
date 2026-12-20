@@ -31,6 +31,7 @@ final class StoreNoteRevisionController extends Controller
             $request->validated(),
             $actorId,
             $enforceWorkspaceEditability,
+            clearEditDraft: true,
         );
 
         if ($result->isFailure()) {

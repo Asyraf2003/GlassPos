@@ -17,8 +17,8 @@ final class RecordNotePaymentInputNormalizer
             'payment_scope' => self::normalizeString($input['payment_scope'] ?? null),
             'payment_method' => self::normalizePaymentMethod($input['payment_method'] ?? null),
             'paid_at' => self::normalizeString($input['paid_at'] ?? null),
-            'amount_paid' => self::normalizeInteger($input['amount_paid'] ?? null),
-            'amount_received' => self::normalizeInteger($input['amount_received'] ?? null),
+            'amount_paid' => NoteIntegerInput::parse($input['amount_paid'] ?? null, 'amount_paid'),
+            'amount_received' => NoteIntegerInput::parse($input['amount_received'] ?? null, 'amount_received'),
         ];
     }
 
@@ -69,24 +69,5 @@ final class RecordNotePaymentInputNormalizer
         }
 
         return $method;
-    }
-
-    private static function normalizeInteger(mixed $value): ?int
-    {
-        if (is_int($value)) {
-            return $value;
-        }
-
-        if (! is_string($value)) {
-            return null;
-        }
-
-        $cleaned = preg_replace('/[^0-9]/', '', $value);
-
-        if (! is_string($cleaned) || $cleaned === '') {
-            return null;
-        }
-
-        return (int) $cleaned;
     }
 }
