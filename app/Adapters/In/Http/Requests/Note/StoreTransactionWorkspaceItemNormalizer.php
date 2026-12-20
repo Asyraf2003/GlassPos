@@ -29,7 +29,7 @@ final class StoreTransactionWorkspaceItemNormalizer
                 'part_source' => self::trimOrNull($item['part_source'] ?? null),
                 'pricing_mode' => self::trimOrNull($item['pricing_mode'] ?? null),
                 'requires_service_product_template' => self::boolOrFalse($item['requires_service_product_template'] ?? false),
-                'package_total_rupiah' => self::intOrNull($item['package_total_rupiah'] ?? null),
+                'package_total_rupiah' => NoteIntegerInput::parse($item['package_total_rupiah'] ?? null, 'package_total_rupiah'),
                 'service' => StoreTransactionWorkspaceServiceNormalizer::normalize($item['service'] ?? []),
                 'product_lines' => StoreTransactionWorkspaceProductLineNormalizer::normalizeMany($item['product_lines'] ?? []),
                 'external_purchase_lines' => [StoreTransactionWorkspaceExternalPurchaseLineNormalizer::normalize($item['external_purchase_lines'] ?? [])],
@@ -69,20 +69,5 @@ final class StoreTransactionWorkspaceItemNormalizer
         $trimmed = trim($value);
 
         return $trimmed === '' ? null : $trimmed;
-    }
-
-    private static function intOrNull(mixed $value): ?int
-    {
-        if (is_int($value)) {
-            return $value;
-        }
-
-        if (! is_string($value)) {
-            return null;
-        }
-
-        $cleaned = preg_replace('/[^0-9]/', '', $value);
-
-        return is_string($cleaned) && $cleaned !== '' ? (int) $cleaned : null;
     }
 }

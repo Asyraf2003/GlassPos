@@ -474,6 +474,7 @@ final class EditTransactionWorkspaceRevisionPaymentCharacterizationTest extends 
 
         $this->actingAs($admin)
             ->post(route('admin.notes.payments.store', ['noteId' => $noteId]), [
+                'idempotency_key' => 'revision-followup',
                 'selected_row_ids' => [$workItemId],
                 'payment_method' => 'cash',
                 'paid_at' => '2026-06-14',

@@ -35,6 +35,7 @@ final class CashierDetailRenderedBillingRowsPaymentFeatureTest extends TestCase
 
         $response = $this->actingAs($user)->from(route('cashier.notes.show', ['noteId' => 'note-1']))
             ->post(route('cashier.notes.payments.store', ['noteId' => 'note-1']), [
+                'idempotency_key' => 'cashier-payment',
                 'selected_row_ids' => $selectedRowIds,
                 'payment_method' => 'tf',
                 'paid_at' => date('Y-m-d'),

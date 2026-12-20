@@ -54,6 +54,7 @@ final class PaymentAfterRevisionSettlementFeatureTest extends TestCase
         $this->actingAs($admin)
             ->from(route('admin.notes.show', ['noteId' => 'note-payment-after-revision-001']))
             ->post(route('admin.notes.payments.store', ['noteId' => 'note-payment-after-revision-001']), [
+                'idempotency_key' => 'cashier-payment',
                 'selected_row_ids' => [$currentWorkItemId . '::service_fee::' . $currentWorkItemId],
                 'payment_method' => 'cash',
                 'paid_at' => '2026-05-22',

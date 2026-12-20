@@ -18,8 +18,8 @@ final class StoreTransactionWorkspacePaymentNormalizer
             'decision' => self::trimOrNull($payment['decision'] ?? 'skip') ?? 'skip',
             'payment_method' => self::trimOrNull($payment['payment_method'] ?? null),
             'paid_at' => self::trimOrNull($payment['paid_at'] ?? null),
-            'amount_paid_rupiah' => self::integerOrNull($payment['amount_paid_rupiah'] ?? null),
-            'amount_received_rupiah' => self::integerOrNull($payment['amount_received_rupiah'] ?? null),
+            'amount_paid_rupiah' => NoteIntegerInput::parse($payment['amount_paid_rupiah'] ?? null, 'amount_paid_rupiah'),
+            'amount_received_rupiah' => NoteIntegerInput::parse($payment['amount_received_rupiah'] ?? null, 'amount_received_rupiah'),
             'notes' => self::trimOrNull($payment['notes'] ?? null),
         ];
     }
@@ -33,20 +33,5 @@ final class StoreTransactionWorkspacePaymentNormalizer
         $trimmed = trim($value);
 
         return $trimmed === '' ? null : $trimmed;
-    }
-
-    private static function integerOrNull(mixed $value): ?int
-    {
-        if (is_int($value)) {
-            return $value;
-        }
-
-        if (! is_string($value)) {
-            return null;
-        }
-
-        $cleaned = preg_replace('/[^0-9]/', '', $value);
-
-        return is_string($cleaned) && $cleaned !== '' ? (int) $cleaned : null;
     }
 }

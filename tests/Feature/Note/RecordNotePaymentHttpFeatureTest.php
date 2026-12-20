@@ -97,6 +97,7 @@ final class RecordNotePaymentHttpFeatureTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)->post('/cashier/notes/note-1/payments', [
+            'idempotency_key' => 'payment-first',
             'selected_row_ids' => ['wi-1::service_fee::wi-1'],
             'payment_scope' => 'partial',
             'amount_paid' => 70000,
@@ -330,6 +331,7 @@ final class RecordNotePaymentHttpFeatureTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)->post('/cashier/notes/note-legacy-paid-1/payments', [
+            'idempotency_key' => 'payment-legacy',
             'selected_row_ids' => ['wi-legacy-paid-1'],
             'payment_method' => 'cash',
             'paid_at' => $today,
@@ -449,6 +451,7 @@ final class RecordNotePaymentHttpFeatureTest extends TestCase
         ]);
 
         $response = $this->actingAs($user)->post('/cashier/notes/note-mixed-allocation-1/payments', [
+            'idempotency_key' => 'payment-mixed',
             'selected_row_ids' => ['wi-mixed-allocation-1'],
             'payment_method' => 'cash',
             'paid_at' => $today,
@@ -594,6 +597,7 @@ final class RecordNotePaymentHttpFeatureTest extends TestCase
         $response = $this->actingAs($user)
             ->from(route('cashier.notes.show', ['noteId' => 'note-canceled-selected-1']))
             ->post(route('cashier.notes.payments.store', ['noteId' => 'note-canceled-selected-1']), [
+                'idempotency_key' => 'payment-canceled',
                 'selected_row_ids' => ['wi-canceled-selected-1::service_fee::wi-canceled-selected-1'],
                 'payment_scope' => 'partial',
                 'payment_method' => 'cash',
@@ -735,6 +739,7 @@ final class RecordNotePaymentHttpFeatureTest extends TestCase
         $response = $this->actingAs($user)
             ->from(route('cashier.notes.show', ['noteId' => 'note-refund-repay-http-1']))
             ->post(route('cashier.notes.payments.store', ['noteId' => 'note-refund-repay-http-1']), [
+                'idempotency_key' => 'payment-after-refund',
                 'selected_row_ids' => ['wi-refund-repay-http-1::service_fee::wi-refund-repay-http-1'],
                 'payment_scope' => 'partial',
                 'payment_method' => 'cash',

@@ -78,6 +78,7 @@ final class CashierProductRefundActionLifecycleFeatureTest extends TestCase
             }
             foreach (['partial', null] as $scope) {
                 $this->actingAs($cashier)->post(route('cashier.notes.payments.store', ['noteId' => $noteId]), [
+                    'idempotency_key' => 'repay-'.($scope ?? 'full'),
                     'selected_row_ids' => [$rowId], 'payment_scope' => $scope,
                     'payment_method' => 'cash', 'paid_at' => '2026-09-14',
                     'amount_paid' => $scope === 'partial' ? 100000 : 300000, 'amount_received' => 400000,

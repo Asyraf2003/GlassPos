@@ -32,6 +32,7 @@ final class CreateNoteRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'idempotency_key' => ['required', 'string', 'max:120'],
             'customer_name' => ['required', 'string'],
             'customer_phone' => ['nullable', 'string'],
             'transaction_date' => ['required', 'date_format:Y-m-d'],

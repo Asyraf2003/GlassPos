@@ -41,6 +41,7 @@ final class LegacyCreateNoteAtomicityFeatureTest extends TestCase
         $response = $this->actingAs($user)
             ->from('/notes/create')
             ->post(route('notes.create'), [
+                'idempotency_key' => 'legacy-create',
                 'customer_name' => 'Legacy Atomic Customer',
                 'customer_phone' => '08123456789',
                 'transaction_date' => date('Y-m-d'),

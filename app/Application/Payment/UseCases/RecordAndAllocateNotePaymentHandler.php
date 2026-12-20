@@ -15,7 +15,7 @@ use App\Application\Shared\DTO\Result;
 use App\Core\Payment\CustomerPayment\CustomerPayment;
 use App\Core\Shared\Exceptions\DomainException;
 use App\Ports\Out\AuditLogPort;
-use Throwable;
+use App\Ports\Out\IdempotencyClaimConflictException;
 
 final class RecordAndAllocateNotePaymentHandler
 {
@@ -89,8 +89,8 @@ final class RecordAndAllocateNotePaymentHandler
             });
         } catch (DomainException $e) {
             return $this->errors->classify($e);
-        } catch (Throwable $e) {
-            throw $e;
+        } catch (IdempotencyClaimConflictException $e) {
+            return $this->idempotency->replay($idempotencyPayload ?? []) ?? throw $e;
         }
     }
 }

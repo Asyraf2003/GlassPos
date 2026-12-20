@@ -110,6 +110,7 @@ final class CashierProtectedNoteRoutesAccessGuardFeatureTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('cashier.notes.payments.store', ['noteId' => 'note-old']), [
+                'idempotency_key' => 'cashier-payment',
                 'selected_row_ids' => ['wi-note-old'],
                 'payment_method' => 'cash',
                 'paid_at' => $oldDate,

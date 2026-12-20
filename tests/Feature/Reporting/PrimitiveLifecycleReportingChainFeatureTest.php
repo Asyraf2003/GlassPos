@@ -33,12 +33,40 @@ final class PrimitiveLifecycleReportingChainFeatureTest extends TestCase
         $create = $this->primitiveWorkspace($this->primitiveItems(), 'report-e-create');
         $create['inline_payment'] = ['decision' => 'pay_partial', 'payment_method' => 'cash', 'paid_at' => '2026-09-15',
             'amount_paid_rupiah' => 73129, 'amount_received_rupiah' => 100003];
+        $bad = $create;
+        $bad['items'][0]['product_lines'][0]['qty'] = '-3';
+        $this->post(route('notes.workspace.store'), $bad)->assertSessionHasErrors('qty');
+        $bad = $create;
+        $bad['inline_payment']['amount_received_rupiah'] = '-100003';
+        $this->post(route('notes.workspace.store'), $bad)->assertSessionHasErrors('amount_received_rupiah');
+        $bad = $create;
+        $bad['items'][3]['external_purchase_lines'][0]['unit_cost_rupiah'] = '53.12';
+        $this->post(route('notes.workspace.store'), $bad)->assertSessionHasErrors('unit_cost_rupiah');
+        $this->assertDatabaseCount('notes', 0);
+        $create['items'][0]['product_lines'][0]['unit_price_rupiah'] = 'Rp 47.513';
+        $draft = route('cashier.notes.workspace.draft.save');
+        $this->post($draft, ['workspace_mode' => 'create'] + $create)->assertOk();
         $this->post(route('notes.workspace.store'), $create)->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('transaction_workspace_drafts', 0);
+        $this->post($draft, ['workspace_mode' => 'create', 'note' => ['customer_name' => 'Next']])->assertOk();
+        $this->post(route('notes.workspace.store'), $create)->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('notes', 1);
+        $this->assertDatabaseHas('transaction_workspace_drafts', ['workspace_key' => 'create']);
+        $this->assertDatabaseHas('product_inventory', ['product_id' => 'primitive-p', 'qty_on_hand' => 14]);
+        $this->assertDatabaseHas('work_item_store_stock_lines', ['product_id' => 'primitive-p', 'qty' => 3]);
         $id = (string) DB::table('notes')->value('id');
         $payment = route('cashier.notes.payments.store', ['noteId' => $id]);
         $this->checkpoint([395933, 73129, 0, 0, 73129, 322804, 82169, -62167]);
         $this->advancePrimitiveTime();
-        $this->post($payment, $this->primitivePayment('report-e-dp2', 89457, 'transfer'))->assertSessionHasNoErrors();
+        $dp = $this->primitivePayment('report-e-dp2', 89457, 'transfer');
+        foreach (['-89457', '894.57', '89abc457'] as $invalid) {
+            $this->post($payment, ['amount_paid' => $invalid] + $dp)->assertSessionHasErrors('amount_paid');
+        }
+        $this->post($payment, ['idempotency_key' => null] + $dp)->assertSessionHasErrors('idempotency_key');
+        $this->assertDatabaseCount('customer_payments', 1);
+        $this->post($payment, $dp)->assertSessionHasNoErrors();
+        $this->post($payment, $dp)->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('customer_payments', 2);
         $this->checkpoint([395933, 162586, 0, 0, 162586, 233347, 82169, 27290]);
         $this->advancePrimitiveTime();
         $this->post($payment, $this->primitivePayment('report-e-full', 233347, 'cash', 250009))->assertSessionHasNoErrors();
@@ -53,7 +81,22 @@ final class PrimitiveLifecycleReportingChainFeatureTest extends TestCase
         $this->advancePrimitiveTime();
         $down = $this->primitiveWorkspace(array_slice($this->primitiveItems(51983), 1), 'report-e-down');
         $down['base_revision_id'] = $this->revisionBaseForTest($id);
+        $editDraft = route('admin.notes.workspace.draft.save');
+        $this->post($editDraft, ['workspace_mode' => 'edit', 'note_id' => $id] + $down)->assertOk();
+        $invalidEdit = $down;
+        $invalidEdit['items'][0]['service']['price_rupiah'] = '51xyz983';
+        $this->patch(route('admin.notes.workspace.update', $id), $invalidEdit)->assertSessionHasErrors('price_rupiah');
+        $this->assertDatabaseHas('transaction_workspace_drafts', ['workspace_key' => 'edit:'.$id]);
+        self::assertSame($down['base_revision_id'], $this->revisionBaseForTest($id));
         $this->patch(route('admin.notes.workspace.update', ['noteId' => $id]), $down)->assertSessionHasNoErrors();
+        $this->assertDatabaseMissing('transaction_workspace_drafts', ['workspace_key' => 'edit:'.$id]);
+        $this->assertDatabaseHas('transaction_workspace_drafts', ['workspace_key' => 'create']);
+        $this->assertDatabaseHas('product_inventory', ['product_id' => 'primitive-p', 'qty_on_hand' => 17]);
+        $this->assertDatabaseHas('work_items', ['id' => $oldProduct, 'status' => 'canceled']);
+        self::assertSame(3, DB::table('work_items')->where('note_id', $id)->where('status', '<>', 'canceled')->count());
+        $this->post($editDraft, ['workspace_mode' => 'edit', 'note_id' => $id, 'base_revision_id' => $this->revisionBaseForTest($id)])->assertOk();
+        $this->patch(route('admin.notes.workspace.update', $id), $down)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('transaction_workspace_drafts', ['workspace_key' => 'edit:'.$id]);
         $this->checkpoint([241658, 395933, 142539, 11736, 241658, 0, 23006, 165525]);
         self::assertSame('2026-09-15 09:04:00', DB::table('note_revision_surplus_dispositions')->value('occurred_at'));
         self::assertSame('2026-09-15 09:04:00', DB::table('note_revision_surplus_refund_payments')->value('occurred_at'));
@@ -68,6 +111,15 @@ final class PrimitiveLifecycleReportingChainFeatureTest extends TestCase
             'product_lines' => [['product_id' => 'primitive-r', 'qty' => 5, 'unit_price_rupiah' => 33571]]]], 'report-e-up');
         $up['base_revision_id'] = $this->revisionBaseForTest($id);
         $this->patch(route('admin.notes.workspace.update', ['noteId' => $id]), $up)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('work_items', ['id' => $oldProduct, 'status' => 'canceled']);
+        self::assertSame(4, DB::table('work_items')->where('note_id', $id)->where('status', '<>', 'canceled')->count());
+        foreach (['service_with_external_purchase' => 90418, 'service_with_store_stock_part' => 99257,
+            'service_only' => 70211, 'store_stock_sale_only' => 167855] as $type => $subtotal) {
+            $this->assertDatabaseHas('work_items', ['note_id' => $id, 'transaction_type' => $type, 'subtotal_rupiah' => $subtotal]);
+        }
+        $this->assertDatabaseHas('work_item_store_stock_lines', ['product_id' => 'primitive-r', 'qty' => 5]);
+        $this->assertDatabaseHas('product_inventory', ['product_id' => 'primitive-r', 'qty_on_hand' => 14]);
+        $this->assertDatabaseHas('product_inventory', ['product_id' => 'primitive-q', 'qty_on_hand' => 21]);
         $this->checkpoint([427741, 395933, 142539, 11736, 241658, 186083, 91551, 96980]);
         $this->actingAs($cashier);
         $this->advancePrimitiveTime();

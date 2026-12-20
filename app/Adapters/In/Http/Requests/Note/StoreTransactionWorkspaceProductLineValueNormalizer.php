@@ -14,8 +14,8 @@ final class StoreTransactionWorkspaceProductLineValueNormalizer
     {
         return [
             'product_id' => self::trimOrNull($line['product_id'] ?? null),
-            'qty' => self::integerOrNull($line['qty'] ?? null),
-            'unit_price_rupiah' => self::integerOrNull($line['unit_price_rupiah'] ?? null),
+            'qty' => NoteIntegerInput::parse($line['qty'] ?? null, 'qty'),
+            'unit_price_rupiah' => NoteIntegerInput::parse($line['unit_price_rupiah'] ?? null, 'unit_price_rupiah'),
             'price_basis' => self::trimOrNull($line['price_basis'] ?? null),
         ];
     }
@@ -29,20 +29,5 @@ final class StoreTransactionWorkspaceProductLineValueNormalizer
         $trimmed = trim($value);
 
         return $trimmed === '' ? null : $trimmed;
-    }
-
-    private static function integerOrNull(mixed $value): ?int
-    {
-        if (is_int($value)) {
-            return $value;
-        }
-
-        if (! is_string($value)) {
-            return null;
-        }
-
-        $cleaned = preg_replace('/[^0-9]/', '', $value);
-
-        return is_string($cleaned) && $cleaned !== '' ? (int) $cleaned : null;
     }
 }
