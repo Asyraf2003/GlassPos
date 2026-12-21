@@ -37,27 +37,6 @@
             </button>
         </div>
 
-        @if (($workspaceMode ?? 'create') === 'edit' && !empty($workspacePaymentSettlement['explanation']))
-            <div class="workspace-gform-panel mb-3" id="workspace-payment-settlement-explanation">
-                <div class="fw-semibold mb-2">Pembayaran tersimpan</div>
-                <div class="small text-muted">
-                    Total: {{ number_format((int) ($workspacePaymentSettlement['explanation']['gross_total_rupiah'] ?? 0), 0, ',', '.') }}
-                </div>
-                <div class="small text-muted">
-                    Dibayar: {{ number_format((int) ($workspacePaymentSettlement['explanation']['net_paid_rupiah'] ?? 0), 0, ',', '.') }}
-                </div>
-                <div class="small text-muted">
-                    Sisa: {{ number_format((int) ($workspacePaymentSettlement['explanation']['outstanding_rupiah'] ?? 0), 0, ',', '.') }}
-                </div>
-                <div class="visually-hidden" aria-hidden="true">
-                    <div>Ringkasan pembayaran tersimpan</div>
-                    <div>Total nota: {{ number_format((int) ($workspacePaymentSettlement['explanation']['gross_total_rupiah'] ?? 0), 0, ',', '.') }}</div>
-                    <div>Sudah dibayar: {{ number_format((int) ($workspacePaymentSettlement['explanation']['net_paid_rupiah'] ?? 0), 0, ',', '.') }}</div>
-                    <div>Sisa yang perlu dibayar: {{ number_format((int) ($workspacePaymentSettlement['explanation']['outstanding_rupiah'] ?? 0), 0, ',', '.') }}</div>
-                </div>
-            </div>
-        @endif
-
         <div id="workspace-payment-panel-partial" class="d-none">
             <div class="workspace-gform-panel">
                 <div class="form-group mb-0">
@@ -81,7 +60,7 @@
                     type="date"
                     data-ui-date="single"
                     id="inline_payment_paid_at_display"
-                    value="{{ $oldInlinePayment['paid_at'] ?? $oldNote['transaction_date'] }}"
+                    value="{{ $oldInlinePayment['paid_at'] ?? $paymentDateDefault ?? $oldNote['transaction_date'] }}"
                     class="form-control"
                 >
             </div>

@@ -16,7 +16,6 @@ final readonly class CashierNoteDetailPageAccessData
         private ClockPort $clock,
         private CashierNoteAccessGuard $guard,
         private NoteOutstandingPaymentAmountResolver $outstanding,
-        private EditableWorkspaceNoteGuard $editable,
     ) {}
 
     public function canEditWorkspace(string $noteId): bool
@@ -27,8 +26,8 @@ final readonly class CashierNoteDetailPageAccessData
         }
 
         try {
-            $this->guard->assertCanMutateOpenNote($note, $this->clock->now());
-            $this->editable->assertEditable($noteId);
+            $this->guard->assertCanView($note, $this->clock->now());
+            $note->assertNotCancelled();
         } catch (DomainException) {
             return false;
         }

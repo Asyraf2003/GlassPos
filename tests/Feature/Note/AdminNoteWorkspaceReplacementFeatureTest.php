@@ -52,7 +52,7 @@ final class AdminNoteWorkspaceReplacementFeatureTest extends TestCase
         $edit->assertSee('Edit Nota');
         $edit->assertSee('Budi Lama');
         $edit->assertSee('Servis Lama');
-        $edit->assertSee($today);
+        $edit->assertViewHas('oldNote', fn ($note) => $note['transaction_date'] === $oldDate);
         $edit->assertSee(route('admin.notes.workspace.update', ['noteId' => 'note-admin-1']), false);
 
         $response = $this->actingAs($user)->patch(

@@ -47,7 +47,7 @@ final class CashierProtectedNoteRoutesAccessGuardFeatureTest extends TestCase
             ->assertOk();
     }
 
-    public function test_cashier_cannot_post_rows_to_refunded_note(): void
+    public function test_refunded_note_requires_a_revision_base(): void
     {
         $user = $this->seedKasir();
         $this->seedServiceOnlyNote('note-refunded', date('Y-m-d'), 'refunded');
@@ -61,7 +61,7 @@ final class CashierProtectedNoteRoutesAccessGuardFeatureTest extends TestCase
                     'service_notes' => 'Attempt refunded mutation',
                 ]],
             ])
-            ->assertForbidden();
+            ->assertSessionHasErrors('base_revision_id');
 
         $this->assertDatabaseMissing('work_items', [
             'note_id' => 'note-refunded',
@@ -76,24 +76,24 @@ final class CashierProtectedNoteRoutesAccessGuardFeatureTest extends TestCase
         ]);
     }
 
-    public function test_cashier_cannot_open_workspace_edit_for_refunded_note(): void
+    public function test_cashier_can_open_workspace_edit_for_refunded_note(): void
     {
         $user = $this->seedKasir();
         $this->seedServiceOnlyNote('note-refunded-edit', date('Y-m-d'), 'refunded');
 
         $this->actingAs($user)
             ->get(route('cashier.notes.workspace.edit', ['noteId' => 'note-refunded-edit']))
-            ->assertForbidden();
+            ->assertOk();
     }
 
-    public function test_cashier_cannot_patch_workspace_update_for_refunded_note(): void
+    public function test_refunded_note_rejects_empty_revision(): void
     {
         $user = $this->seedKasir();
         $this->seedServiceOnlyNote('note-refunded-update', date('Y-m-d'), 'refunded');
 
         $this->actingAs($user)
             ->patch(route('cashier.notes.workspace.update', ['noteId' => 'note-refunded-update']), [])
-            ->assertForbidden();
+            ->assertSessionHasErrors('base_revision_id');
 
         $this->assertDatabaseHas('notes', [
             'id' => 'note-refunded-update',

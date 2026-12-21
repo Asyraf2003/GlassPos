@@ -78,11 +78,11 @@
       setValue("inline_payment_method_hidden", payment.payment_method || "");
       setValue(
         "inline_payment_paid_at_hidden",
-        payment.paid_at || transactionDate?.value || ""
+        payment.paid_at || NS.config.paymentDateDefault || transactionDate?.value || ""
       );
       setValue(
         "inline_payment_paid_at_display",
-        payment.paid_at || transactionDate?.value || ""
+        payment.paid_at || NS.config.paymentDateDefault || transactionDate?.value || ""
       );
       setValue(
         "inline_payment_amount_paid_rupiah",

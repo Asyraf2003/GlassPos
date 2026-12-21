@@ -65,7 +65,7 @@ final class NoteDetailEditEntryFeatureTest extends TestCase
         $response->assertSee(route('cashier.notes.workspace.edit', ['noteId' => 'note-entry-1']), false);
     }
 
-    public function test_raw_open_note_with_full_settlement_does_not_advertise_forbidden_cashier_edit(): void
+    public function test_raw_open_note_with_full_settlement_offers_cashier_revision(): void
     {
         $this->loginAsKasir();
 
@@ -124,7 +124,7 @@ final class NoteDetailEditEntryFeatureTest extends TestCase
             ->get(route('cashier.notes.show', ['noteId' => 'note-entry-2']));
 
         $response->assertOk();
-        self::assertFalse($response->viewData('note')['can_edit_workspace']);
-        $response->assertDontSee('href="'.route('cashier.notes.workspace.edit', ['noteId' => 'note-entry-2']).'"', false);
+        self::assertTrue($response->viewData('note')['can_edit_workspace']);
+        $response->assertSee('href="'.route('cashier.notes.workspace.edit', ['noteId' => 'note-entry-2']).'"', false);
     }
 }

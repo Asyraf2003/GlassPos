@@ -32,6 +32,7 @@ final class AutoSettleNoteRevisionSurplusRefundDueRecorder
     public function record(
         NoteRevisionSettlement $settlement,
         string $actorId,
+        string $actorRole,
         string $reason,
         DateTimeImmutable $effectiveAt,
         string $correlationId,
@@ -44,14 +45,14 @@ final class AutoSettleNoteRevisionSurplusRefundDueRecorder
             amountRupiah: $pending->unresolvedPendingRupiah,
             reason: $reason,
             actorId: $actorId,
-            actorRole: 'admin',
+            actorRole: $actorRole,
             occurredAt: $settlement->createdAt,
             sourceChannel: self::SOURCE_CHANNEL,
             requestId: sprintf('auto-refund-due:%s', $settlement->id),
             correlationId: $correlationId,
         );
 
-        $dueReason = $this->dueGuard->assertCommandAllowed($command);
+        $dueReason = $this->dueGuard->validateSettlement($command);
         $this->dueGuard->assertAmountFits($command->amountRupiah, $pending);
 
         $disposition = $this->dueFactory->create($command, $pending);

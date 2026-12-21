@@ -47,8 +47,8 @@ final class CashierNoteHistoryWorkQueueClassificationFeatureTest extends TestCas
         self::assertEqualsCanonicalizing(['paid-done', 'paid-open-work', 'refunded-terminal', 'canceled-work'], $items->keys()->all());
         self::assertSame('Belum Selesai: 1 • Selesai: 0 • Batal: 0', $items['paid-open-work']['work_status_label']);
         self::assertSame('Dikembalikan', $items['refunded-terminal']['domain_status_label']);
-        self::assertFalse($items['refunded-terminal']['can_edit']);
-        self::assertNull($items['refunded-terminal']['edit_url']);
+        self::assertTrue($items['refunded-terminal']['can_edit']);
+        self::assertNotNull($items['refunded-terminal']['edit_url']);
         self::assertSame('Ada pekerjaan batal', $items['canceled-work']['domain_status_label']);
         self::assertTrue($items['canceled-work']['can_edit']);
     }

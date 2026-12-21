@@ -22,6 +22,12 @@ final class NoteRevisionTimelineSummaryBuilder
         $current = $this->indexLines($revision);
         $previous = $this->indexLines($parent);
         $changes = [];
+        if ($parent->transactionDate()->format('Y-m-d') !== $revision->transactionDate()->format('Y-m-d')) {
+            $changes[] = 'Tanggal nota '.$parent->transactionDate()->format('d/m/Y').' → '.$revision->transactionDate()->format('d/m/Y');
+        }
+        if ($parent->customerName() !== $revision->customerName() || $parent->customerPhone() !== $revision->customerPhone()) {
+            $changes[] = 'Data pelanggan diperbarui.';
+        }
 
         foreach ($current as $lineNo => $line) {
             if (!isset($previous[$lineNo])) {
@@ -40,7 +46,7 @@ final class NoteRevisionTimelineSummaryBuilder
             }
         }
 
-        return $changes === [] ? ['Tidak ada perubahan line yang terdeteksi.'] : array_slice($changes, 0, 3);
+        return $changes === [] ? ['Rincian dan nilai nota tetap.'] : $changes;
     }
 
     private function indexLines(NoteRevision $revision): array

@@ -22,8 +22,8 @@ final class CreateTransactionWorkspaceInlinePaymentAmountResolverTest extends Te
         $resolver = new CreateTransactionWorkspaceInlinePaymentAmountResolver(
             $this->payments(200000, 300000),
             $this->refunds(0),
-            $this->createMock(NoteRevisionSurplusDispositionReaderPort::class),
-            $this->createMock(NoteRevisionSurplusRefundPaymentReaderPort::class),
+            $this->createStub(NoteRevisionSurplusDispositionReaderPort::class),
+            $this->createStub(NoteRevisionSurplusRefundPaymentReaderPort::class),
         );
 
         $this->expectException(DomainException::class);
@@ -37,8 +37,8 @@ final class CreateTransactionWorkspaceInlinePaymentAmountResolverTest extends Te
         $resolver = new CreateTransactionWorkspaceInlinePaymentAmountResolver(
             $this->payments(200000, 240000),
             $this->refunds(0),
-            $this->createMock(NoteRevisionSurplusDispositionReaderPort::class),
-            $this->createMock(NoteRevisionSurplusRefundPaymentReaderPort::class),
+            $this->createStub(NoteRevisionSurplusDispositionReaderPort::class),
+            $this->createStub(NoteRevisionSurplusRefundPaymentReaderPort::class),
         );
 
         $this->assertSame(5000, $resolver->resolve($this->note(250000), [
@@ -65,8 +65,8 @@ final class CreateTransactionWorkspaceInlinePaymentAmountResolverTest extends Te
         $resolver = new CreateTransactionWorkspaceInlinePaymentAmountResolver(
             $this->payments(0, 0),
             $this->refunds(0),
-            $this->createMock(NoteRevisionSurplusDispositionReaderPort::class),
-            $this->createMock(NoteRevisionSurplusRefundPaymentReaderPort::class),
+            $this->createStub(NoteRevisionSurplusDispositionReaderPort::class),
+            $this->createStub(NoteRevisionSurplusRefundPaymentReaderPort::class),
         );
 
         $this->assertSame(30000, $resolver->resolve($this->note(85000), [

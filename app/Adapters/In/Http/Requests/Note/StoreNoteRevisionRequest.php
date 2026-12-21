@@ -36,6 +36,8 @@ final class StoreNoteRevisionRequest extends FormRequest
     public function rules(): array
     {
         return UpdateTransactionWorkspaceRules::build() + [
+            'expected_net_paid_rupiah' => ['sometimes', 'required', 'integer', 'min:0'],
+            'expected_total_rupiah' => ['sometimes', 'required', 'integer', 'min:0'],
             'reason' => ['nullable', 'string', 'min:3', 'max:255'],
             'idempotency_key' => ['nullable', 'string', 'max:120'],
         ];

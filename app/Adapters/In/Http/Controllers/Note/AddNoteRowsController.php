@@ -32,7 +32,7 @@ final class AddNoteRowsController extends Controller
             }
             return back()->withErrors(['note' => $e->getMessage()])->withInput();
         }
-        $result = $revisions->handle($noteId, $payload, (string) $request->user()->getAuthIdentifier());
+        $result = $revisions->handle($noteId, $payload, (string) $request->user()->getAuthIdentifier(), enforceWorkspaceEditability: false);
 
         if ($result->isFailure()) {
             if ($request->expectsJson() && ($result->data()['code'] ?? null) === 'STALE_REVISION') {

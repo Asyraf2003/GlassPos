@@ -27,7 +27,7 @@ final class CashierNoteTableQueryRequest extends FormRequest
         return [
             'date' => ['nullable', 'date_format:Y-m-d'],
             'search' => ['nullable', 'string'],
-            'bucket' => ['nullable', 'in:unfinished,completed'],
+            'bucket' => ['nullable', 'in:unfinished,completed,recent'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'in:10'],
         ];

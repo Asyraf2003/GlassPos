@@ -13,6 +13,10 @@
         <strong><span class="workspace-currency">Rp</span><span id="workspace-note-total-text">0</span></strong>
     </div>
 
+    @if (($workspaceMode ?? 'create') === 'edit')
+        <div id="revision-review" aria-live="polite" class="fw-semibold mb-2"></div>
+    @endif
+
     <div class="workspace-simple-actions" data-simple-only>
         <div class="workspace-action-grid">
             <button type="button" class="btn btn-outline-primary" data-simple-payment-action="skip" disabled>

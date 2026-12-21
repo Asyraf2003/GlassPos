@@ -13,6 +13,8 @@ use App\Ports\Out\RouteUrlGeneratorPort;
 final class EditTransactionWorkspacePageDataBuilder
 {
     public function __construct(
+        private readonly ReverseIssuedInventoryByNoteService $inventory,
+        private readonly NoteDetailProductLabelResolver $labels,
         private readonly EditableWorkspaceNoteGuard $guard,
         private readonly NoteReaderPort $notes,
         private readonly NoteCurrentRevisionResolver $revisionResolver,
@@ -49,7 +51,8 @@ final class EditTransactionWorkspacePageDataBuilder
         }
 
         $routeNames = $this->routes->resolve($routeArea);
-        $today = $this->clock->now()->format('Y-m-d');
+        $now = $this->clock->now();
+        $today = $now->format('Y-m-d');
         $productLookupEndpoint = $this->urls->route($routeNames['products_lookup']);
         $packageLookupEndpoint = $this->urls->route($routeNames['packages_lookup']);
         $serviceLookupEndpoint = $this->urls->route($routeNames['services_lookup']);
@@ -58,7 +61,8 @@ final class EditTransactionWorkspacePageDataBuilder
         $oldNote = [
             'customer_name' => $currentRevision->customerName(),
             'customer_phone' => $currentRevision->customerPhone() ?? '',
-            'transaction_date' => $today,
+            'transaction_date' => $currentRevision->transactionDate()->format('Y-m-d'),
+            'operational_note' => $note->operationalNote(),
         ];
         $currentLines = $currentRevision->lines();
         $lineSettlements = $this->revisionSettlements->build($note->id(), $currentLines);
@@ -66,7 +70,15 @@ final class EditTransactionWorkspacePageDataBuilder
             $this->editableLines->filter($currentLines, $lineSettlements),
         );
 
+        $stock = [];
+        foreach ($this->inventory->reversibleLines($note) as $line) {
+            $id = $line->productId();
+            $stock[$id] ??= ['id' => $id, 'label' => $this->labels->resolve($id), 'qty' => 0];
+            $stock[$id]['qty'] += $line->qty();
+        }
+
         return [
+            'revisionStock' => array_values($stock),
             'currentRevisionId' => $currentRevision->id(),
             'pageTitle' => 'Edit Nota',
             'workspaceMode' => 'edit',
@@ -74,6 +86,8 @@ final class EditTransactionWorkspacePageDataBuilder
             'cancelAction' => $this->urls->route($routeNames['show'], ['noteId' => $normalized]),
             'refundAction' => $this->urls->route($routeNames['refunds_store'], ['noteId' => $normalized]),
             'refundDateDefault' => $today,
+            'paymentDateDefault' => $today,
+            'cashierDateRange' => $routeArea === 'cashier' ? [$now->modify('-1 day')->format('Y-m-d'), $today] : null,
             'refundPaymentOptions' => $this->refundPaymentOptions->build($note->id()),
             'workspacePaymentSettlement' => $this->paymentSettlement->build($note->id()),
             'workspaceRefundRows' => [],

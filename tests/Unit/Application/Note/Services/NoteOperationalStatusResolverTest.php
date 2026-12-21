@@ -20,9 +20,9 @@ final class NoteOperationalStatusResolverTest extends TestCase
         $allocations = $this->createMock(PaymentAllocationReaderPort::class);
         $refunds = $this->createMock(CustomerRefundReaderPort::class);
 
-        $allocations->method('getTotalAllocatedAmountByNoteId')->with('note-1')->willReturn(Money::fromInt(20000));
-        $allocations->method('getTotalPaymentAmountByNoteId')->with('note-1')->willReturn(Money::fromInt(20000));
-        $refunds->method('getTotalRefundedAmountByNoteId')->with('note-1')->willReturn(Money::zero());
+        $allocations->expects($this->once())->method('getTotalAllocatedAmountByNoteId')->with('note-1')->willReturn(Money::fromInt(20000));
+        $allocations->expects($this->once())->method('getTotalPaymentAmountByNoteId')->with('note-1')->willReturn(Money::fromInt(20000));
+        $refunds->expects($this->once())->method('getTotalRefundedAmountByNoteId')->with('note-1')->willReturn(Money::zero());
 
         $service = $this->resolver($allocations, $refunds);
 
@@ -57,9 +57,9 @@ final class NoteOperationalStatusResolverTest extends TestCase
         $allocations = $this->createMock(PaymentAllocationReaderPort::class);
         $refunds = $this->createMock(CustomerRefundReaderPort::class);
 
-        $allocations->method('getTotalAllocatedAmountByNoteId')->with('note-1')->willReturn(Money::fromInt(50000));
-        $allocations->method('getTotalPaymentAmountByNoteId')->with('note-1')->willReturn(Money::fromInt(50000));
-        $refunds->method('getTotalRefundedAmountByNoteId')->with('note-1')->willReturn(Money::zero());
+        $allocations->expects($this->once())->method('getTotalAllocatedAmountByNoteId')->with('note-1')->willReturn(Money::fromInt(50000));
+        $allocations->expects($this->once())->method('getTotalPaymentAmountByNoteId')->with('note-1')->willReturn(Money::fromInt(50000));
+        $refunds->expects($this->once())->method('getTotalRefundedAmountByNoteId')->with('note-1')->willReturn(Money::zero());
 
         $service = $this->resolver($allocations, $refunds);
 
@@ -90,9 +90,9 @@ final class NoteOperationalStatusResolverTest extends TestCase
         $allocations = $this->createMock(PaymentAllocationReaderPort::class);
         $refunds = $this->createMock(CustomerRefundReaderPort::class);
 
-        $allocations->method('getTotalAllocatedAmountByNoteId')->with('note-1')->willReturn(Money::fromInt(50000));
-        $allocations->method('getTotalPaymentAmountByNoteId')->with('note-1')->willReturn(Money::fromInt(50000));
-        $refunds->method('getTotalRefundedAmountByNoteId')->with('note-1')->willReturn(Money::fromInt(10000));
+        $allocations->expects($this->once())->method('getTotalAllocatedAmountByNoteId')->with('note-1')->willReturn(Money::fromInt(50000));
+        $allocations->expects($this->once())->method('getTotalPaymentAmountByNoteId')->with('note-1')->willReturn(Money::fromInt(50000));
+        $refunds->expects($this->once())->method('getTotalRefundedAmountByNoteId')->with('note-1')->willReturn(Money::fromInt(10000));
 
         $service = $this->resolver($allocations, $refunds);
 
@@ -124,9 +124,9 @@ final class NoteOperationalStatusResolverTest extends TestCase
         $allocations = $this->createMock(PaymentAllocationReaderPort::class);
         $refunds = $this->createMock(CustomerRefundReaderPort::class);
 
-        $allocations->method('getTotalAllocatedAmountByNoteId')->with('note-1')->willReturn(Money::fromInt(200000));
-        $allocations->method('getTotalPaymentAmountByNoteId')->with('note-1')->willReturn(Money::fromInt(300000));
-        $refunds->method('getTotalRefundedAmountByNoteId')->with('note-1')->willReturn(Money::zero());
+        $allocations->expects($this->once())->method('getTotalAllocatedAmountByNoteId')->with('note-1')->willReturn(Money::fromInt(200000));
+        $allocations->expects($this->once())->method('getTotalPaymentAmountByNoteId')->with('note-1')->willReturn(Money::fromInt(300000));
+        $refunds->expects($this->once())->method('getTotalRefundedAmountByNoteId')->with('note-1')->willReturn(Money::zero());
 
         $service = $this->resolver($allocations, $refunds);
 

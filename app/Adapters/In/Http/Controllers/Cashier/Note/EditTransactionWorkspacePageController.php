@@ -9,6 +9,7 @@ use App\Adapters\In\Http\Support\HandsetRequestDetector;
 use App\Application\Note\Services\EditTransactionWorkspacePageDataBuilder;
 use App\Application\Note\Services\EnsureInitialNoteRevisionExists;
 use App\Core\Shared\Exceptions\DomainException;
+use App\Ports\Out\Note\NoteRevisionReaderPort;
 use App\Ports\Out\UuidPort;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ final class EditTransactionWorkspacePageController extends Controller
         EditTransactionWorkspacePageDataBuilder $builder,
         EditTransactionWorkspaceDraftPayloadLoader $draftPayloads,
         EnsureInitialNoteRevisionExists $ensureInitialRevision,
+        NoteRevisionReaderPort $revisions,
         HandsetRequestDetector $devices,
         UuidPort $uuid,
     ): View {
@@ -45,12 +47,14 @@ final class EditTransactionWorkspacePageController extends Controller
             $request->session()->forget('_old_input');
         }
         $oldInput = $request->session()->get('_old_input', []);
-        $sessionHasOldInput = is_array($oldInput) && $oldInput !== [];
+        $oldBase = $oldInput['base_revision_id'] ?? null;
+        $sessionHasOldInput = is_string($oldBase) && $oldBase !== '' && isset($oldInput['note'])
+            && ($oldBase === $page['currentRevisionId'] || $revisions->findById($oldBase)?->noteRootId() === $noteId);
         $draftPayload = $fresh ? [] : $draftPayloads->load($request, $noteId, $sessionHasOldInput);
 
-        $oldNote = old('note');
-        $oldItems = old('items');
-        $oldInlinePayment = old('inline_payment');
+        $oldNote = $sessionHasOldInput ? ($oldInput['note'] ?? null) : null;
+        $oldItems = $sessionHasOldInput ? ($oldInput['items'] ?? null) : null;
+        $oldInlinePayment = $sessionHasOldInput ? ($oldInput['inline_payment'] ?? null) : null;
 
         $noteFromDraft = is_array($draftPayload['note'] ?? null) ? $draftPayload['note'] : [];
         $itemsFromDraft = is_array($draftPayload['items'] ?? null) ? array_values($draftPayload['items']) : [];
@@ -66,7 +70,7 @@ final class EditTransactionWorkspacePageController extends Controller
             ? $oldInlinePayment
             : $inlinePaymentFromDraft;
 
-        $oldIdempotencyKey = $request->old('idempotency_key');
+        $oldIdempotencyKey = $sessionHasOldInput ? ($oldInput['idempotency_key'] ?? null) : null;
         $idempotencyKey = is_string($oldIdempotencyKey) && trim($oldIdempotencyKey) !== ''
             ? trim($oldIdempotencyKey)
             : $uuid->generate();
@@ -78,6 +82,7 @@ final class EditTransactionWorkspacePageController extends Controller
         return view('cashier.notes.workspace.create', array_replace($page, [
             'baseRevisionId' => $baseRevisionId,
             'noteId' => trim($noteId),
+            'oldReason' => $sessionHasOldInput ? ($oldInput['reason'] ?? null) : null,
             'oldNote' => $resolvedNote,
             'oldItems' => $resolvedItems,
             'oldInlinePayment' => $resolvedInlinePayment,

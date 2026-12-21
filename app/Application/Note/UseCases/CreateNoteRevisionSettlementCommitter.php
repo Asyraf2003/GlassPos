@@ -56,6 +56,13 @@ final class CreateNoteRevisionSettlementCommitter
             $this->effectiveAt($payload, $createdAt),
         );
 
+        if ($result->isSuccess() && $settlement->surplusRupiah > 0) {
+            return CreateNoteRevisionResult::success(
+                $result->data() + ['revision_refunded_rupiah' => $settlement->surplusRupiah],
+                'Revisi tersimpan. Pengembalian Rp'.number_format($settlement->surplusRupiah, 0, ',', '.').' tercatat.',
+            );
+        }
+
         return $result;
     }
 

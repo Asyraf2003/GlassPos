@@ -202,6 +202,7 @@
 @endsection
 
 @push('scripts')
+<script src="{{ asset('assets/static/js/pages/note-integer-input.js') }}?v={{ config('app.asset_version') }}"></script>
 <script src="{{ asset('assets/static/js/pages/cashier-note-payment.js') }}?v={{ config('app.asset_version') }}"></script>
 <script src="{{ asset('assets/static/js/pages/cashier-note-refund.js') }}?v={{ config('app.asset_version') }}"></script>
 <script src="{{ asset('assets/static/js/pages/note-line-actions.js') }}?v={{ config('app.asset_version') }}"></script>

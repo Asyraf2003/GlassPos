@@ -17,7 +17,7 @@ final class CashierClosedNoteWorkspaceReplacementSubmitFeatureTest extends TestC
     use RefreshDatabase;
     use SeedsMinimalNotePaymentFixture;
 
-    public function test_cashier_cannot_submit_closed_note_workspace_replacement_as_new_revision(): void
+    public function test_incomplete_inline_payment_rolls_back_closed_note_revision(): void
     {
         $user = $this->seedKasir();
         $today = date('Y-m-d');
@@ -76,7 +76,7 @@ final class CashierClosedNoteWorkspaceReplacementSubmitFeatureTest extends TestC
             ],
         );
 
-        $response->assertForbidden();
+        $response->assertSessionHasErrors();
 
         $this->assertDatabaseHas('notes', [
             'id' => 'note-1',

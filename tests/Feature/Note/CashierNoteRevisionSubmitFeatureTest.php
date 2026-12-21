@@ -180,7 +180,7 @@ final class CashierNoteRevisionSubmitFeatureTest extends TestCase
         self::assertSame(50000, $componentAllocatedTotal);
     }
 
-    public function test_workspace_update_route_rejects_open_note_that_is_already_settled(): void
+    public function test_cashier_revision_carries_existing_settlement_into_new_receivable(): void
     {
         $user = $this->seedKasir();
         $this->seedOpenServiceOnlyNote();
@@ -225,40 +225,19 @@ final class CashierNoteRevisionSubmitFeatureTest extends TestCase
                 ],
             ]);
 
-        $response->assertRedirect(route('cashier.notes.workspace.edit', ['noteId' => 'note-1']));
-        $response->assertSessionHasErrors([
-            'revision' => 'Nota close tidak boleh diedit lewat workspace.',
-        ]);
-
+        $response->assertSessionHasNoErrors()->assertRedirect(route('cashier.notes.show', ['noteId' => 'note-1']));
         $this->assertDatabaseHas('notes', [
             'id' => 'note-1',
-            'customer_name' => 'Budi',
+            'customer_name' => 'Budi Settled Rewrite',
             'note_state' => 'open',
-            'total_rupiah' => 50000,
+            'total_rupiah' => 75000,
         ]);
-
-        $this->assertDatabaseHas('work_items', [
-            'id' => 'wi-1',
-            'note_id' => 'note-1',
-            'subtotal_rupiah' => 50000,
-        ]);
-
-        $this->assertDatabaseHas('work_item_service_details', [
-            'work_item_id' => 'wi-1',
-            'service_name' => 'Servis Lama',
-            'service_price_rupiah' => 50000,
-        ]);
-
-        $this->assertDatabaseHas('payment_allocations', [
-            'id' => 'allocation-1',
-            'customer_payment_id' => 'payment-1',
-            'note_id' => 'note-1',
-            'amount_rupiah' => 50000,
-        ]);
-
-        $this->assertDatabaseMissing('note_revisions', [
-            'id' => 'note-1-r002',
-        ]);
+        $this->assertDatabaseHas('work_items', ['note_id' => 'note-1', 'subtotal_rupiah' => 75000]);
+        $this->assertDatabaseHas('work_item_service_details', ['service_name' => 'Servis Settled Rewrite', 'service_price_rupiah' => 75000]);
+        $this->assertDatabaseHas('note_revisions', ['id' => 'note-1-r001']);
+        $this->assertDatabaseHas('note_revisions', ['id' => 'note-1-r002']);
+        $this->assertDatabaseHas('note_history_projection', ['note_id' => 'note-1', 'net_paid_rupiah' => 50000, 'outstanding_rupiah' => 25000]);
+        $this->assertDatabaseCount('customer_payments', 1);
     }
 
     private function seedKasir(): User

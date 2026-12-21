@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Application\Note\Services;
 
 use App\Ports\Out\Note\NoteReaderPort;
+use App\Ports\Out\Note\NoteRevisionSurplusRefundPaymentReaderPort;
 
 final class NoteDetailPageDataBuilder
 {
     public function __construct(
+        private readonly NoteRevisionSurplusRefundPaymentReaderPort $revisionRefunds,
         private readonly NoteReaderPort $notes,
         private readonly NoteDetailOperationalPayloadBuilder $operationals,
         private readonly NoteDetailHeaderPayloadBuilder $headerPayloads,
@@ -81,7 +83,7 @@ final class NoteDetailPageDataBuilder
                 $note->isRefunded(),
                 $hasOutstanding,
                 $note->isCancelled(),
-            ),
+            ) + ['revision_refunded_rupiah' => $this->revisionRefunds->sumActiveAmountByNoteRootId($note->id())],
             'productOptions' => $this->products->build(),
         ];
     }

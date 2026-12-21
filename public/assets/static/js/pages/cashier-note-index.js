@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const pagination = document.getElementById('cashier-note-table-pagination');
     const bucketButtons = Array.from(document.querySelectorAll('[data-history-bucket]'));
 
-    if (!configNode || !searchForm || !searchInput || !list || !summary || !pagination || bucketButtons.length !== 2) return;
+    if (!configNode || !searchForm || !searchInput || !list || !summary || !pagination || bucketButtons.length === 0) return;
 
     let config = {};
     try {
@@ -20,7 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const endpoint = typeof config.endpoint === 'string' ? config.endpoint : '';
     const filters = typeof config.filters === 'object' && config.filters !== null ? config.filters : {};
     const clean = (value) => String(value ?? '').trim();
-    const validBucket = (value) => clean(value) === 'completed' ? 'completed' : 'unfinished';
+    const validBucket = (value) => ['recent', 'completed'].includes(clean(value)) ? clean(value) : 'unfinished';
     const pageNumber = (value) => Math.max(Number.parseInt(String(value || '1'), 10) || 1, 1);
     const escapeHtml = (value) => String(value ?? '')
         .replaceAll('&', '&amp;')
@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const renderItems = (items) => {
         if (!Array.isArray(items) || items.length === 0) {
-            renderState(state.bucket === 'completed' ? 'Belum ada nota yang lunas hari ini.' : 'Tidak ada sisa tagihan.');
+            renderState(state.bucket === 'recent' ? 'Tidak ada nota hari ini atau kemarin.' : state.bucket === 'completed' ? 'Belum ada nota yang lunas hari ini.' : 'Tidak ada sisa tagihan.');
             return;
         }
 

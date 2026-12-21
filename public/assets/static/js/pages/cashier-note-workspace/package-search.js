@@ -130,6 +130,7 @@
     scope.dataset.productDisplay = JSON.stringify(line);
     const label = String(line?.label || line?.product_name || "").trim();
 
+    scope.dataset.stockLabel = label;
     setValue(scope, "[data-product-search]", label);
     setValue(scope, "[data-product-id]", line?.product_id || "");
     setValue(scope, "[data-price-basis]", "current_catalog");

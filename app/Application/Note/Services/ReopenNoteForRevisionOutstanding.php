@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Application\Note\Services;
 
 use App\Core\Note\Note\Note;
+use App\Ports\Out\IdentityAccess\ActorAccessReaderPort;
 use App\Ports\Out\Note\NoteWriterPort;
 use DateTimeImmutable;
 
 final class ReopenNoteForRevisionOutstanding
 {
     public function __construct(
+        private readonly ActorAccessReaderPort $actors,
         private readonly BuildCreateNoteRevisionSettlement $settlements,
         private readonly NoteWriterPort $notes,
         private readonly NoteCorrectionSnapshotBuilder $snapshots,
@@ -48,7 +50,7 @@ final class ReopenNoteForRevisionOutstanding
             $root->id(),
             'note_reopened',
             $root->reopenedByActorId() ?? 'system',
-            $actor !== '' ? 'admin' : 'system',
+            $actor !== '' ? ($this->actors->findByActorId($actor)?->role()->value() ?? 'system') : 'system',
             trim($reason) !== '' ? $reason : 'REOPEN_ON_REVISION_OUTSTANDING',
             $occurredAt,
             $before,

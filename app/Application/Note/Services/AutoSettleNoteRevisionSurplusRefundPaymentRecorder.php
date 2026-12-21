@@ -35,6 +35,7 @@ final class AutoSettleNoteRevisionSurplusRefundPaymentRecorder
         NoteRevisionSettlement $settlement,
         NoteRevisionSurplusDisposition $disposition,
         string $actorId,
+        string $actorRole,
         string $reason,
         DateTimeImmutable $effectiveAt,
         string $correlationId,
@@ -48,7 +49,7 @@ final class AutoSettleNoteRevisionSurplusRefundPaymentRecorder
             effectiveDate: $effectiveAt,
             reason: $reason,
             actorId: $actorId,
-            actorRole: 'admin',
+            actorRole: $actorRole,
             idempotencyKey: sprintf('auto-refund-paid:%s', $settlement->id),
             occurredAt: $settlement->createdAt,
             sourceChannel: self::SOURCE_CHANNEL,
@@ -56,7 +57,7 @@ final class AutoSettleNoteRevisionSurplusRefundPaymentRecorder
             correlationId: $correlationId,
         );
 
-        $paymentReason = $this->paymentGuard->assertCommandAllowed($command);
+        $paymentReason = $this->paymentGuard->validateSettlement($command);
         $existing = $this->refundPaymentReader->findActiveByDispositionIdAndIdempotencyKey(
             $source->dispositionId,
             $command->idempotencyKey,

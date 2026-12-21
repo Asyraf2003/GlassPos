@@ -15,7 +15,7 @@
    if (url === '/store') { creates++; const body = JSON.parse(options.body); const response={ok:true,json:async()=>({data:{row:{id:'manual-1',label:body.name,default_price_rupiah:body.default_price_rupiah}}})}; if(body.name==='JAYA') return new Promise(resolve=>pendingCreate=()=>resolve(response)); return response; }
    return nativeFetch(url, options);
   };
-  for (const path of ['shared/live-search.js','shared/admin-money-input.js','pages/cashier-note-workspace/rows.js','pages/cashier-note-workspace/summary.js','pages/cashier-note-workspace/service-catalog.js']) {
+  for (const path of ['pages/note-integer-input.js','shared/live-search.js','shared/admin-money-input.js','pages/cashier-note-workspace/rows.js','pages/cashier-note-workspace/summary.js','pages/cashier-note-workspace/service-catalog.js']) {
    await new Promise((resolve,reject) => {const script=document.createElement('script');script.src='../../public/assets/static/js/'+path;script.onload=resolve;script.onerror=reject;document.body.append(script);});
   }
   const row = NS.addRow('service_external');

@@ -10,6 +10,8 @@ final class CashierNoteHistoryCriteria
 {
     public const BUCKET_UNFINISHED = 'unfinished';
 
+    public const BUCKET_RECENT = 'recent';
+
     public const BUCKET_COMPLETED = 'completed';
 
     public function __construct(
@@ -23,9 +25,9 @@ final class CashierNoteHistoryCriteria
     /**
      * @param  array<string, mixed>  $filters
      */
-    public static function fromFilters(array $filters): self
+    public static function fromFilters(array $filters, ?DateTimeImmutable $today = null): self
     {
-        $anchorDate = self::resolveAnchorDate();
+        $anchorDate = $today ?? self::resolveAnchorDate();
 
         return new self(
             anchorDateText: $anchorDate->format('Y-m-d'),
@@ -48,6 +50,10 @@ final class CashierNoteHistoryCriteria
 
     private static function resolveBucket(mixed $value): string
     {
+        if (self::normalizeString($value) === self::BUCKET_RECENT) {
+            return self::BUCKET_RECENT;
+        }
+
         return self::normalizeString($value) === self::BUCKET_COMPLETED
             ? self::BUCKET_COMPLETED
             : self::BUCKET_UNFINISHED;

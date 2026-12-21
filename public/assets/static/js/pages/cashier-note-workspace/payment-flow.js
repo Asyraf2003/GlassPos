@@ -1,7 +1,6 @@
 (() => {
   const NS = (window.CashierNoteWorkspace = window.CashierNoteWorkspace || {});
-  const digits = (value) =>
-    Number.parseInt(String(value || "").replace(/\D+/g, "") || "0", 10);
+  const digits = window.noteInteger;
   const format = (value) => Number(value || 0).toLocaleString("id-ID");
   const byId = (id) => document.getElementById(id);
 
@@ -606,7 +605,51 @@
     }
   };
 
+  const renderRevision = (total) => {
+    const context = backendSettlementContext();
+    const stock = byId("revision-stock");
+    if (!context || !stock) return;
+
+    updateHidden("revision-expected-total", total);
+    const difference = total - context.netPaid;
+    const refund = Math.max(-difference, 0);
+    const balance = refund ? "Kembalikan Rp" + format(refund)
+      : difference ? "Sisa tagihan Rp" + format(difference) : "Lunas";
+    byId("revision-review").textContent = balance;
+    byId("revision-new-total").textContent = "Total baru Rp" + format(total);
+    byId("revision-balance").textContent = balance;
+    const paymentDate = byId("inline_payment_paid_at_display")?.closest("[data-handset-trim]");
+    if (paymentDate) paymentDate.hidden = difference <= 0 || NS.paymentState.mode === "skip";
+    const warning = byId("revision-refund-warning");
+    warning.hidden = !refund;
+    warning.textContent = refund ? "Serahkan selisihnya kepada pelanggan. Saat disimpan, jumlah ini tercatat sebagai uang keluar." : "";
+    byId("workspace-payment-choice-skip").textContent = refund ? "Kembalikan selisih" : difference ? "Simpan tanpa pembayaran" : "Simpan perubahan";
+    byId("workspace-payment-submit-skip").textContent = refund ? "Simpan & kembalikan Rp" + format(refund) : "Simpan perubahan";
+
+    const products = new Map((NS.config?.revisionStock || []).map(({id, qty, label}) =>
+      [String(id), { label, delta: qty }]));
+    for (const {row} of currentRows()) {
+      row.querySelectorAll("[data-product-line]").forEach((scope) => {
+        const id = scope.querySelector("[data-product-id]")?.value;
+        if (!id) return;
+        const item = products.get(id) || { label: scope.dataset.stockLabel ||
+          scope.querySelector("[data-selected-product-name]")?.textContent?.trim() || id, delta: 0 };
+        item.delta -= digits(scope.querySelector("[data-qty-input]")?.value);
+        products.set(id, item);
+      });
+    }
+    stock.replaceChildren();
+    for (const { label, delta } of products.values()) {
+      if (!delta) continue;
+      const line = document.createElement("div");
+      line.textContent = label + (delta > 0 ? " · masuk " : " · keluar ") + format(Math.abs(delta)) + " unit";
+      stock.append(line);
+    }
+    if (!stock.childElementCount) stock.textContent = "Stok toko tidak berubah.";
+  };
+
   NS.refreshPaymentUi = (total = grandTotal()) => {
+    renderRevision(total);
     const noteDate = byId("note_transaction_date")?.value || "";
     const paymentDate = byId("inline_payment_paid_at_display")?.value || noteDate;
     updateHidden("inline_payment_paid_at_hidden", paymentDate);

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Adapters\Out\Note\Queries;
 
+use App\Application\Note\Policies\CashierNoteAccessGuard;
 use App\Core\Note\Note\Note;
 
 final class CashierNoteHistoryRowMapper
 {
     public function __construct(
+        private readonly CashierNoteAccessGuard $dates,
         private readonly CashierNoteHistoryValueFormatter $formatter,
     ) {}
 
@@ -16,7 +18,7 @@ final class CashierNoteHistoryRowMapper
      * @param  array<int, object>  $rows
      * @return list<array<string, mixed>>
      */
-    public function map(array $rows): array
+    public function map(array $rows, \DateTimeImmutable $today): array
     {
         $items = [];
 
@@ -34,7 +36,7 @@ final class CashierNoteHistoryRowMapper
             $workDoneCount = (int) ($row->done_count ?? 0);
             $workCanceledCount = (int) ($row->canceled_count ?? 0);
             $noteState = (string) ($row->note_state ?? Note::STATE_OPEN);
-            $canEdit = $noteState !== Note::STATE_REFUNDED && $this->isWithinEditWindow($transactionDate);
+            $canEdit = $noteState !== Note::STATE_CANCELLED && $this->dates->allowsDate($transactionDate, $today);
 
             $items[] = [
                 'note_id' => (string) $row->id,
@@ -60,7 +62,11 @@ final class CashierNoteHistoryRowMapper
                     'refund' => $lineRefundCount,
                 ],
 
-                'payment_status_label' => $outstanding <= 0 ? 'Lunas' : ($netPaid > 0 ? 'Dibayar Sebagian' : 'Belum Dibayar'),
+                'payment_status_label' => match ($noteState) {
+                    Note::STATE_CANCELLED => 'Dibatalkan',
+                    Note::STATE_REFUNDED => 'Dikembalikan',
+                    default => $outstanding <= 0 ? 'Lunas' : ($netPaid > 0 ? 'Dibayar Sebagian' : 'Belum Dibayar'),
+                },
                 'work_status_label' => $this->formatter->workSummary(
                     $workOpenCount,
                     $workDoneCount,
@@ -79,10 +85,5 @@ final class CashierNoteHistoryRowMapper
         }
 
         return $items;
-    }
-
-    private function isWithinEditWindow(string $transactionDate): bool
-    {
-        return in_array($transactionDate, [date('Y-m-d'), date('Y-m-d', strtotime('-1 day'))], true);
     }
 }

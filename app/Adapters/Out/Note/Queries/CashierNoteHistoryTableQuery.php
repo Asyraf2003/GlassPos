@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Adapters\Out\Note\Queries;
 
+use App\Ports\Out\ClockPort;
 use App\Ports\Out\Note\CashierNoteHistoryTableReaderPort;
 
 final class CashierNoteHistoryTableQuery implements CashierNoteHistoryTableReaderPort
 {
     public function __construct(
+        private readonly ClockPort $clock,
         private readonly CashierNoteHistoryBaseQuery $baseQuery,
         private readonly CashierNoteHistoryRowMapper $rowMapper,
     ) {}
@@ -24,9 +26,10 @@ final class CashierNoteHistoryTableQuery implements CashierNoteHistoryTableReade
      */
     public function get(array $filters): array
     {
-        $criteria = CashierNoteHistoryCriteria::fromFilters($filters);
+        $today = $this->clock->now();
+        $criteria = CashierNoteHistoryCriteria::fromFilters($filters, $today);
         $paginator = $this->baseQuery->paginate($criteria);
-        $items = $this->rowMapper->map($paginator->items());
+        $items = $this->rowMapper->map($paginator->items(), $today);
 
         return [
             'filters' => [
@@ -44,9 +47,11 @@ final class CashierNoteHistoryTableQuery implements CashierNoteHistoryTableReade
             'summary' => [
                 'label' => sprintf(
                     '%s · %d nota%s',
-                    $criteria->bucket === CashierNoteHistoryCriteria::BUCKET_COMPLETED
-                        ? 'Selesai Hari Ini'
-                        : 'Belum Lunas',
+                    match ($criteria->bucket) {
+                        CashierNoteHistoryCriteria::BUCKET_RECENT => 'Hari Ini & Kemarin',
+                        CashierNoteHistoryCriteria::BUCKET_COMPLETED => 'Selesai Hari Ini',
+                        default => 'Belum Lunas',
+                    },
                     $paginator->total(),
                     $criteria->bucket === CashierNoteHistoryCriteria::BUCKET_COMPLETED
                         ? ' · '.$criteria->anchorDateText

@@ -27,6 +27,23 @@ final class ReverseIssuedInventoryByNoteService
         string $reverseSourceType = 'transaction_workspace_updated',
     ): int {
         $reversedCount = 0;
+        foreach ($this->reversibleLines($note) as $line) {
+            $reversedCount += count(
+                $this->reverseIssuedInventory->execute(
+                    'work_item_store_stock_line',
+                    $line->id(),
+                    $date,
+                    $reverseSourceType,
+                )
+            );
+        }
+
+        return $reversedCount;
+    }
+
+    /** @return iterable<\App\Core\Note\WorkItem\StoreStockLine> */
+    public function reversibleLines(Note $note): iterable
+    {
         $refunds = $this->refunds->listByNoteId($note->id());
 
         foreach ($note->workItems() as $workItem) {
@@ -44,18 +61,9 @@ final class ReverseIssuedInventoryByNoteService
                     continue;
                 }
 
-                $reversedCount += count(
-                    $this->reverseIssuedInventory->execute(
-                        'work_item_store_stock_line',
-                        $line->id(),
-                        $date,
-                        $reverseSourceType,
-                    )
-                );
+                yield $line;
             }
         }
-
-        return $reversedCount;
     }
 
     private function alreadyReversedByRefund(string $storeStockLineId): bool
