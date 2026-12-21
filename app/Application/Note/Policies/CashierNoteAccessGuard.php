@@ -61,7 +61,11 @@ final class CashierNoteAccessGuard
 
     private function isWithinCashierDateWindow(Note $note, DateTimeImmutable $today): bool
     {
-        $noteDate = $note->transactionDate()->format('Y-m-d');
+        return $this->allowsDate($note->transactionDate()->format('Y-m-d'), $today);
+    }
+
+    public function allowsDate(string $noteDate, DateTimeImmutable $today): bool
+    {
         $todayDate = $today->format('Y-m-d');
         $yesterdayDate = $today->modify('-1 day')->format('Y-m-d');
 

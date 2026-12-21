@@ -5,7 +5,7 @@
 
   @forelse ($note['rows'] as $row)
     <div
-      @if ((bool) ($row['can_refund'] ?? false))
+      @if (($note['can_show_refund_form'] ?? false) && ($row['can_refund'] ?? false))
         role="button"
         tabindex="0"
         class="note-detail-line-row refund-row-hoverable"

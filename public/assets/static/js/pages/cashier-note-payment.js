@@ -4,8 +4,7 @@
   if (!modal || !form) return;
 
   const byId = (id) => document.getElementById(id);
-  const digits = (value) =>
-    Number.parseInt(String(value || "").replace(/\D+/g, "") || "0", 10);
+  const digits = window.noteInteger;
   const format = (value) => Number(value || 0).toLocaleString("id-ID");
   const moneyInput = (id) => byId(id);
   const rowSources = () => Array.from(document.querySelectorAll("[data-payment-row-source]"));

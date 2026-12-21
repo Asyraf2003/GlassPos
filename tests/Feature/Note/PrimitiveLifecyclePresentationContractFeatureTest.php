@@ -71,16 +71,58 @@ final class PrimitiveLifecyclePresentationContractFeatureTest extends TestCase
         self::assertSame([413472, 413472, 0], [$closed['grand_total_rupiah'], $closed['net_paid_rupiah'], $closed['outstanding_rupiah']]);
         self::assertSame('closed', $closed['note_state']);
         self::assertFalse($closed['can_show_settle_payment_action']);
-        self::assertFalse($closed['can_edit_workspace']);
+        self::assertTrue($closed['can_edit_workspace']);
         $events = array_reverse($closed['payment_timeline']);
         self::assertSame([73129, 89457, 112903, 137983], array_column($events, 'payment_amount_rupiah'));
         self::assertSame([100003, null, 120011, 150007], array_column($events, 'amount_received_rupiah'));
         self::assertSame([26874, null, 7108, 12024], array_column($events, 'change_rupiah'));
         self::assertSame($before, $this->readEvidence());
-        // Existing access contract permits GET; the closed-note mutation must be rejected.
-        $revision['base_revision_id'] = (string) DB::table('notes')->where('id', $id)->value('current_revision_id');
+        $paidEditor = $this->get($edit)->assertOk();
+        $this->exportBrowserPage('a5-editor', $paidEditor->getContent(), $edit);
+        $revision['base_revision_id'] = $this->revisionBaseForTest($id);
         $revision['idempotency_key'] = 'presentation-closed-edit';
-        $this->patch(route('cashier.notes.workspace.update', ['noteId' => $id]), $revision)->assertForbidden();
+        $revision['expected_net_paid_rupiah'] = 162586;
+        $revision['expected_total_rupiah'] = 354230;
+        $revision['items'][0]['product_lines'] = [['product_id' => 'primitive-r', 'qty' => 3, 'unit_price_rupiah' => 33571]];
+        $revision['items'][1]['service']['price_rupiah'] = 63842;
+        $update = route('cashier.notes.workspace.update', $id);
+        $this->patch($update, $revision)->assertSessionHasErrors('revision');
+        self::assertSame($before, $this->readEvidence());
+
+        $revision['expected_net_paid_rupiah'] = 413472;
+        $this->patch($update, $revision)->assertSessionHasNoErrors();
+        $this->patch($update, $revision)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('product_inventory', ['product_id' => 'primitive-p', 'qty_on_hand' => 17]);
+        $this->assertDatabaseHas('product_inventory', ['product_id' => 'primitive-r', 'qty_on_hand' => 16]);
+        $this->assertDatabaseHas('product_inventory', ['product_id' => 'primitive-q', 'qty_on_hand' => 21]);
+        $this->assertDatabaseCount('note_revision_surplus_refund_payments', 1);
+        self::assertSame(['kasir', 'kasir'], DB::table('audit_events')->where('source_channel', 'note_revision_auto_surplus_refund')->pluck('actor_role')->all());
+        $detail = $this->get($show)->assertOk()->assertSee('Pengembalian revisi')->assertSee('59.242');
+        $this->exportBrowserPage('a6-detail', $detail->getContent(), $show);
+        $note = $detail->viewData('note');
+        self::assertSame([354230, 354230, 0, 59242], [$note['grand_total_rupiah'], $note['net_paid_rupiah'], $note['outstanding_rupiah'], $note['revision_refunded_rupiah']]);
+
+        Carbon::setTestNow('2026-09-16 10:00:00');
+        $this->getJson(route('cashier.notes.table', ['bucket' => 'recent']))->assertOk()->assertJsonFragment(['can_edit' => true, 'note_id' => $id]);
+        $this->get($edit)->assertOk()->assertViewHas('oldNote', fn ($note) => $note['transaction_date'] === '2026-09-15');
+        $revision['base_revision_id'] = $this->revisionBaseForTest($id);
+        $revision['idempotency_key'] = 'presentation-next-day';
+        $revision['expected_net_paid_rupiah'] = 354230;
+        $revision['expected_total_rupiah'] = 364230;
+        $invalidDate = $revision;
+        $invalidDate['note']['transaction_date'] = '2026-09-14';
+        $this->patch($update, $invalidDate)->assertSessionHasErrors('revision');
+        $revision['items'][1]['service']['price_rupiah'] += 10000;
+        $this->patch($update, $revision)->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('note_mutation_events', ['mutation_type' => 'note_reopened', 'actor_role' => 'kasir']);
+        $this->assertDatabaseHas('note_history_projection', ['note_id' => $id, 'outstanding_rupiah' => 10000]);
+
+        Carbon::setTestNow('2026-09-17 10:00:00');
+        $before = $this->readEvidence();
+        $this->get($show)->assertOk()->assertDontSee('Edit Nota')->assertDontSee('id="note-refund-open-button"', false);
+        $this->getJson(route('cashier.notes.table', ['bucket' => 'recent']))->assertOk()->assertJsonMissing(['note_id' => $id]);
+        $this->get($edit)->assertForbidden();
+        $this->patch($update, $revision)->assertForbidden();
         self::assertSame($before, $this->readEvidence());
     }
 

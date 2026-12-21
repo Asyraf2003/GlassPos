@@ -48,7 +48,7 @@ final class NoteDetailNotePayloadBuilder
             'refund_required_rupiah' => $refundRequired,
             'can_add_rows' => $isOpen,
             'can_show_edit_actions' => $isOpen,
-            'can_edit_workspace' => ! $isRefunded && ($isOpen || $isClosed),
+            'can_edit_workspace' => ! $isCancelled,
             'can_show_workspace_panel' => $isOpen || $isClosed,
             'can_show_payment_form' => $canShowPayment,
             'can_show_partial_payment_action' => $canShowPayment,
@@ -59,9 +59,7 @@ final class NoteDetailNotePayloadBuilder
             'can_show_correction_actions' => false,
             'correction_notice' => $isCancelled
                 ? 'Transaksi dibatalkan. Riwayat nota tetap tersedia; gunakan revisi baru untuk memulihkan transaksi.'
-                : ($isClosed
-                ? 'Nota sudah lunas. Pembalikan dilakukan lewat pengembalian dana.'
-                : ($isRefunded ? 'Nota sudah dikembalikan dan tidak bisa diedit dari workspace.' : null)),
+                : null,
             'line_summary' => $workspacePanel['line_summary'],
             'rows' => $workspacePanel['rows'],
             'refund_rows' => $refundRows,

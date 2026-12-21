@@ -30,6 +30,9 @@
             <input
                 type="date"
                 data-ui-date="single"
+                @if (!empty($cashierDateRange))
+                    min="{{ $cashierDateRange[0] }}" max="{{ $cashierDateRange[1] }}"
+                @endif
                 id="note_transaction_date"
                 name="note[transaction_date]"
                 value="{{ $oldNote['transaction_date'] }}"

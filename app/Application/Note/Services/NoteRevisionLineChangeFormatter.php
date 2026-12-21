@@ -15,24 +15,37 @@ final class NoteRevisionLineChangeFormatter
 
     public function addedText(int $lineNo, NoteRevisionLineSnapshot $line): string
     {
-        return 'Line ' . $lineNo . ' ditambahkan: ' . $this->labels->resolve($line);
+        return 'Rincian ' . $lineNo . ' ditambahkan: ' . $this->signature($line);
     }
 
     public function changedText(int $lineNo, NoteRevisionLineSnapshot $before, NoteRevisionLineSnapshot $after): string
     {
-        return 'Line ' . $lineNo . ': ' . $this->signature($before) . ' -> ' . $this->signature($after);
+        return 'Rincian ' . $lineNo . ': ' . $this->signature($before) . ' → ' . $this->signature($after);
     }
 
     public function removedText(int $lineNo, NoteRevisionLineSnapshot $line): string
     {
-        return 'Line ' . $lineNo . ' dihapus: ' . $this->labels->resolve($line);
+        return 'Rincian ' . $lineNo . ' dihapus: ' . $this->signature($line);
     }
 
     public function signature(NoteRevisionLineSnapshot $line): string
     {
+        $payload = $line->payload();
+        $parts = [];
+        foreach ($payload['store_stock_lines'] ?? [] as $part) {
+            $parts[] = ($part['product_name_snapshot'] ?? $part['product_id'] ?? 'Produk').' × '.($part['qty'] ?? '?');
+        }
+        foreach ($payload['external_purchase_lines'] ?? [] as $part) {
+            $parts[] = ($part['cost_description'] ?? 'Pembelian luar').' × '.($part['qty'] ?? '?');
+        }
+        $label = $this->labels->resolve($line);
+        if ($parts !== []) {
+            $label = ($line->serviceLabel() !== null ? $label.' · ' : '').implode(', ', $parts);
+        }
+
         return sprintf(
-            '%s [%s • %s]',
-            $this->labels->resolve($line),
+            '%s [%s • Rp%s]',
+            $label,
             $line->status(),
             number_format($line->subtotalRupiah(), 0, ',', '.')
         );

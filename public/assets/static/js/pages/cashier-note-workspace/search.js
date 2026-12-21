@@ -62,6 +62,7 @@
     const priceStock = scope.querySelector("[data-selected-product-price-stock]");
 
     scope.dataset.productDisplay = JSON.stringify(item);
+    scope.dataset.stockLabel = item.name || item.nama_barang || item.product_name || item.label || item.id;
     stage?.classList.add("d-none");
     selected?.classList.remove("d-none");
     if (name) name.textContent = productName(item);

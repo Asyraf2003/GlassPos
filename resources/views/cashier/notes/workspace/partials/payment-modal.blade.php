@@ -34,7 +34,7 @@
                 type="hidden"
                 id="inline_payment_paid_at_hidden"
                 name="inline_payment[paid_at]"
-                value="{{ $oldInlinePayment['paid_at'] ?? $oldNote['transaction_date'] }}"
+                value="{{ $oldInlinePayment['paid_at'] ?? $paymentDateDefault ?? $oldNote['transaction_date'] }}"
             >
             <input
                 type="hidden"
@@ -60,6 +60,19 @@
             </div>
 
             <div class="modal-body">
+                @if (($workspaceMode ?? 'create') === 'edit')
+                    <section class="border-bottom pb-3 mb-3" id="workspace-payment-settlement-explanation" aria-live="polite">
+                        <h6>Perubahan nota</h6>
+                        <div class="d-flex flex-wrap gap-2 justify-content-between">
+                            <span>Total sebelumnya Rp{{ number_format($workspacePaymentSettlement['grand_total_rupiah'] ?? 0, 0, ',', '.') }}</span>
+                            <span>Pembayaran tersimpan Rp{{ number_format($workspacePaymentSettlement['net_paid_rupiah'] ?? 0, 0, ',', '.') }}</span>
+                            <span id="revision-new-total"></span>
+                            <strong id="revision-balance"></strong>
+                        </div>
+                        <div id="revision-stock" class="mt-2 text-break"></div>
+                        <p class="mb-0 mt-2 fw-semibold" id="revision-refund-warning" hidden></p>
+                    </section>
+                @endif
                 <div id="workspace-payment-standard-view">
                     <div class="row g-4">
                         @include('cashier.notes.workspace.partials.payment-modal-left')

@@ -40,6 +40,7 @@
   </section>
 
   @foreach ($timelineRevisions as $entry)
+    @continue(isset($entry['revision_id']) && $entry['revision_id'] === ($currentRevision['revision_id'] ?? null))
     <section class="note-detail-version-row">
       <div class="note-detail-version-head">
         <span class="note-detail-version-name">v{{ (int) ($entry['revision_number'] ?? 0) }}</span>

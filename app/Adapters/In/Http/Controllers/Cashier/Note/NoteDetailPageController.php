@@ -50,6 +50,11 @@ final class NoteDetailPageController extends Controller
         abort_if($data === null, 404);
         $data['note']['can_edit_workspace'] = $accessData->canEditWorkspace($noteId);
 
+        if (! $data['note']['can_edit_workspace']) {
+            $data['note']['can_show_refund_form'] = false;
+            $data['note']['refund_rows'] = [];
+        }
+
         $paymentAction = route('cashier.notes.payments.store', ['noteId' => $noteId]);
         $refundAction = route('cashier.notes.refunds.store', ['noteId' => $noteId]);
         $oldPaymentIdempotencyKey = $request->old('idempotency_key');

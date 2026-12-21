@@ -60,15 +60,15 @@ final class CashierProductRefundActionLifecycleFeatureTest extends TestCase
             $detail = route('cashier.notes.show', ['noteId' => $noteId]);
             $edit = route('cashier.notes.workspace.edit', ['noteId' => $noteId]);
             $this->actingAs($cashier)->get($edit)->assertOk();
-            $this->actingAs($cashier)->patch(route('cashier.notes.workspace.update', ['noteId' => $noteId]), array_replace($payload, ['reason' => 'Attempt after paid', 'idempotency_key' => 'qty-three-edit']))->assertForbidden();
+            $this->actingAs($cashier)->patch(route('cashier.notes.workspace.update', ['noteId' => $noteId]), array_replace($payload, ['reason' => 'Missing revision base', 'idempotency_key' => 'qty-three-edit']))->assertSessionHasErrors('base_revision_id');
             $page = $this->actingAs($cashier)->get($detail)->assertOk();
-            self::assertFalse($page->viewData('note')['can_edit_workspace'], 'Cashier must not advertise an edit whose submit is forbidden.');
+            self::assertTrue($page->viewData('note')['can_edit_workspace']);
             $this->assertDatabaseHas('product_inventory', ['product_id' => 'refund-product', 'qty_on_hand' => 7]);
             $refund = ['selected_row_ids' => [$rowId], 'stock_returns' => [$rowId => true], 'refunded_at' => '2026-09-14', 'reason' => 'Whole row qty three refund', 'idempotency_key' => 'qty-three-refund'];
             $this->actingAs($cashier)->post(route('cashier.notes.refunds.store', ['noteId' => $noteId]), $refund)->assertSessionHasNoErrors();
             $this->actingAs($cashier)->post(route('cashier.notes.refunds.store', ['noteId' => $noteId]), $refund)->assertSessionHasNoErrors();
             $page = $this->actingAs($cashier)->get($detail)->assertOk();
-            foreach (['can_show_payment_form', 'can_show_partial_payment_action', 'can_show_settle_payment_action', 'can_edit_workspace'] as $flag) {
+            foreach (['can_show_payment_form', 'can_show_partial_payment_action', 'can_show_settle_payment_action'] as $flag) {
                 self::assertFalse($page->viewData('note')[$flag], $flag);
             }
             $tables = ['customer_payments', 'payment_component_allocations', 'customer_refunds', 'refund_component_allocations', 'inventory_movements', 'note_history_projection'];
@@ -93,6 +93,21 @@ final class CashierProductRefundActionLifecycleFeatureTest extends TestCase
             $this->assertDatabaseHas('product_inventory', ['product_id' => 'refund-product', 'qty_on_hand' => 10]);
             $this->assertDatabaseHas('product_inventory_costing', ['product_id' => 'refund-product', 'inventory_value_rupiah' => 400000]);
             self::assertSame(2, DB::table('inventory_movements')->count());
+
+            // Revising after a full refund must not restore the returned stock a second time.
+            $editor = $this->get($edit)->assertOk();
+            self::assertSame([], $editor->viewData('revisionStock'));
+            self::assertSame($this->revisionBaseForTest($noteId), $editor->viewData('baseRevisionId'));
+            $payload['base_revision_id'] = $editor->viewData('baseRevisionId');
+            $payload['idempotency_key'] = 'after-full-refund';
+            $payload['reason'] = 'Jasa pengganti';
+            $payload['items'] = [['entry_mode' => 'service', 'part_source' => 'none',
+                'service' => ['name' => 'Jasa baru', 'price_rupiah' => 50000]]];
+            $payload['inline_payment'] = ['decision' => 'skip'];
+            $this->patch(route('cashier.notes.workspace.update', $noteId), $payload)->assertSessionHasNoErrors();
+            $this->assertDatabaseHas('product_inventory', ['product_id' => 'refund-product', 'qty_on_hand' => 10]);
+            $this->assertDatabaseCount('inventory_movements', 2);
+            $this->assertDatabaseHas('note_history_projection', ['note_id' => $noteId, 'outstanding_rupiah' => 50000, 'net_paid_rupiah' => 0]);
         } finally {
             Carbon::setTestNow();
         }

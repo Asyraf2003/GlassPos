@@ -5,7 +5,7 @@
   const replaceProductIndex = (html, index) =>
     html.replaceAll("__PRODUCT_INDEX__", String(index));
   const titleByType = (type, number) => `Rincian ${number} · ${NS.labelByType(type)}`;
-  const digits = (value) => Number.parseInt(String(value || "").replace(/\D+/g, "") || "0", 10);
+  const digits = window.noteInteger;
   const truthy = (value) => value === true || value === 1 || value === "1" || value === "true";
 
   const focusElement = (element, select = true) => {

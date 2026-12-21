@@ -38,8 +38,8 @@ final class NotePaymentGrossSettlementResolverTest extends TestCase
             $this->notes($this->note(250000)),
             $this->payments(200000, 300000),
             $this->refunds(0),
-            $this->createMock(NoteRevisionSurplusDispositionReaderPort::class),
-            $this->createMock(NoteRevisionSurplusRefundPaymentReaderPort::class),
+            $this->createStub(NoteRevisionSurplusDispositionReaderPort::class),
+            $this->createStub(NoteRevisionSurplusRefundPaymentReaderPort::class),
         );
 
         $result = $resolver->preview('note-1');

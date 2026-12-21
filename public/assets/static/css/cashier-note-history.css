@@ -56,7 +56,7 @@
     border-radius: 0.82rem;
     display: grid;
     gap: 0.25rem;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     padding: 0.25rem;
 }
 

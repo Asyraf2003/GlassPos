@@ -15,7 +15,7 @@ let origin;
 const publicRoot = resolve('public');
 const server = createServer((request, response) => {
   const pathname = new URL(request.url, 'http://localhost').pathname;
-  const page = /^\/((?:a3-detail|a3-editor|a3-validation|a5-detail|b4-detail|b6-detail)(?:-handset)?)\.html$/.test(pathname);
+  const page = /^\/((?:a3-detail|a3-editor|a3-validation|a5-detail|a5-editor|a6-detail|b4-detail|b6-detail)(?:-handset)?)\.html$/.test(pathname);
   const requestedPage = request.headers['x-proof-handset'] === '1' ? pathname.replace('.html', '-handset.html') : pathname;
   const path = page ? join(directory, requestedPage.slice(1)) : resolve(publicRoot, '.' + pathname);
   if ((!page && !path.startsWith(publicRoot + '/')) || !existsSync(path) || request.method !== 'GET') {
@@ -120,6 +120,33 @@ try {
   for (const width of [1280, 390]) {
     await call('Emulation.setDeviceMetricsOverride', {width, height: 844, deviceScaleFactor: 1, mobile: width === 390});
     await call('Network.setExtraHTTPHeaders', {headers: {'X-Proof-Handset': width === 390 ? '1' : '0'}});
+    await navigate('a5-editor');
+    const preview = await evaluate(`(() => {
+      const get = selector => document.querySelector(selector);
+      const input = (el, value) => {
+        el.value = value;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      const service = get('[data-item-type="service"] [data-service-price-display]');
+      input(service, '-50000');
+      const invalidPrice = get('[data-item-type="service"] [data-service-price-raw]').value;
+      input(service, '63842');
+      window.CashierNoteWorkspace.selectProduct(get('[data-item-type="product"]'), {
+        id: 'primitive-r', name: 'QA R', default_unit_price_rupiah: 33571, available_stock: 19
+      });
+      get('#workspace-open-payment-dialog').click();
+      get('#workspace-payment-choice-skip').click();
+      return [invalidPrice, get('#revision-stock').textContent, get('#revision-expected-total').value,
+        get('#revision-balance').textContent, get('#workspace-payment-submit-skip').textContent];
+    })()`);
+    assert.deepEqual(preview, ['', 'QA P · masuk 3 unitQA R · keluar 3 unit', '354230', 'Kembalikan Rp59.242', 'Simpan & kembalikan Rp59.242']);
+    await sleep(400);
+    assert.ok(await evaluate(`document.querySelector('#workspace-payment-modal').classList.contains('show') && document.querySelector('#revision-balance').getBoundingClientRect().right <= innerWidth`));
+    const shot = await call('Page.captureScreenshot', {format:'png'});
+    writeFileSync(join(directory, `revision-${width}.png`), Buffer.from(shot.data, 'base64'));
+    await navigate('a6-detail');
+    assert.equal(await evaluate(`document.querySelector('[data-payment-aggregate="revision_refunded"]').dataset.rupiah`), '59242');
+    console.log(JSON.stringify({width, checkpoint: 'A5/A6', preview}));
     await navigate('a3-validation');
     await until(() => evaluate(`!!document.querySelector('.swal2-popup.swal2-show')`), 'server validation feedback visible');
     await sleep(400); // Let the production feedback animation settle before visual evidence.

@@ -108,7 +108,7 @@ final class CashierNoteRefundHistoryPresentationFeatureTest extends TestCase
                 self::assertFalse($note['can_show_payment_form'], $device);
                 self::assertFalse($note['can_show_partial_payment_action'], $device);
                 self::assertFalse($note['can_show_settle_payment_action'], $device);
-                self::assertFalse($note['can_edit_workspace'], $device);
+                self::assertTrue($note['can_edit_workspace'], $device);
                 self::assertFalse($note['can_show_refund_form'], $device);
 
                 $response
@@ -119,7 +119,7 @@ final class CashierNoteRefundHistoryPresentationFeatureTest extends TestCase
                     ->assertSee('Produk Refund History')
                     ->assertDontSee('Bayar Sebagian')
                     ->assertDontSee('Lunasi')
-                    ->assertDontSee('Edit Nota')
+                    ->assertSee('Edit Nota')
                     ->assertDontSee('id="note-refund-open-button"', false);
             }
         } finally {
@@ -235,7 +235,7 @@ final class CashierNoteRefundHistoryPresentationFeatureTest extends TestCase
                 self::assertFalse($note['can_show_payment_form'], $device);
                 self::assertFalse($note['can_show_partial_payment_action'], $device);
                 self::assertFalse($note['can_show_settle_payment_action'], $device);
-                self::assertFalse($note['can_edit_workspace'], $device);
+                self::assertTrue($note['can_edit_workspace'], $device);
                 self::assertFalse($note['can_show_refund_form'], $device);
 
                 $response
@@ -245,7 +245,7 @@ final class CashierNoteRefundHistoryPresentationFeatureTest extends TestCase
                     ->assertSee($reason)
                     ->assertDontSee('Bayar Sebagian')
                     ->assertDontSee('Lunasi')
-                    ->assertDontSee('Edit Nota')
+                    ->assertSee('Edit Nota')
                     ->assertDontSee('id="note-refund-open-button"', false);
             }
         } finally {

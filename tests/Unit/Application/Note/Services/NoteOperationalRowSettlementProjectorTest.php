@@ -29,7 +29,7 @@ final class NoteOperationalRowSettlementProjectorTest extends TestCase
         $legacyPayments = $this->createMock(PaymentAllocationReaderPort::class);
         $legacyRefunds = $this->createMock(CustomerRefundReaderPort::class);
 
-        $componentPayments->method('listByNoteId')->with('note-1')->willReturn([
+        $componentPayments->expects($this->once())->method('listByNoteId')->with('note-1')->willReturn([
             PaymentComponentAllocation::rehydrate(
                 'pa-1',
                 'payment-1',
@@ -54,13 +54,13 @@ final class NoteOperationalRowSettlementProjectorTest extends TestCase
             ),
         ]);
 
-        $componentRefunds->method('listByNoteId')->with('note-1')->willReturn([]);
+        $componentRefunds->expects($this->once())->method('listByNoteId')->with('note-1')->willReturn([]);
 
-        $legacyPayments->method('getTotalAllocatedAmountByNoteId')
+        $legacyPayments->expects($this->once())->method('getTotalAllocatedAmountByNoteId')
             ->with('note-1')
             ->willReturn(Money::fromInt(25000));
 
-        $legacyRefunds->method('getTotalRefundedAmountByNoteId')
+        $legacyRefunds->expects($this->once())->method('getTotalRefundedAmountByNoteId')
             ->with('note-1')
             ->willReturn(Money::fromInt(0));
 
@@ -102,7 +102,7 @@ final class NoteOperationalRowSettlementProjectorTest extends TestCase
         $legacyPayments = $this->createMock(PaymentAllocationReaderPort::class);
         $legacyRefunds = $this->createMock(CustomerRefundReaderPort::class);
 
-        $componentPayments->method('listByNoteId')->with('note-1')->willReturn([
+        $componentPayments->expects($this->once())->method('listByNoteId')->with('note-1')->willReturn([
             PaymentComponentAllocation::rehydrate(
                 'pa-1',
                 'payment-1',
@@ -127,7 +127,7 @@ final class NoteOperationalRowSettlementProjectorTest extends TestCase
             ),
         ]);
 
-        $componentRefunds->method('listByNoteId')->with('note-1')->willReturn([
+        $componentRefunds->expects($this->once())->method('listByNoteId')->with('note-1')->willReturn([
             RefundComponentAllocation::rehydrate(
                 'ra-1',
                 'refund-1',
@@ -141,11 +141,11 @@ final class NoteOperationalRowSettlementProjectorTest extends TestCase
             ),
         ]);
 
-        $legacyPayments->method('getTotalAllocatedAmountByNoteId')
+        $legacyPayments->expects($this->once())->method('getTotalAllocatedAmountByNoteId')
             ->with('note-1')
             ->willReturn(Money::fromInt(20000));
 
-        $legacyRefunds->method('getTotalRefundedAmountByNoteId')
+        $legacyRefunds->expects($this->once())->method('getTotalRefundedAmountByNoteId')
             ->with('note-1')
             ->willReturn(Money::fromInt(5000));
 
@@ -190,14 +190,14 @@ final class NoteOperationalRowSettlementProjectorTest extends TestCase
         $legacyPayments = $this->createMock(PaymentAllocationReaderPort::class);
         $legacyRefunds = $this->createMock(CustomerRefundReaderPort::class);
 
-        $componentPayments->method('listByNoteId')->with('note-legacy')->willReturn([]);
-        $componentRefunds->method('listByNoteId')->with('note-legacy')->willReturn([]);
+        $componentPayments->expects($this->once())->method('listByNoteId')->with('note-legacy')->willReturn([]);
+        $componentRefunds->expects($this->once())->method('listByNoteId')->with('note-legacy')->willReturn([]);
 
-        $legacyPayments->method('getTotalAllocatedAmountByNoteId')
+        $legacyPayments->expects($this->once())->method('getTotalAllocatedAmountByNoteId')
             ->with('note-legacy')
             ->willReturn(Money::fromInt(25000));
 
-        $legacyRefunds->method('getTotalRefundedAmountByNoteId')
+        $legacyRefunds->expects($this->once())->method('getTotalRefundedAmountByNoteId')
             ->with('note-legacy')
             ->willReturn(Money::fromInt(0));
 

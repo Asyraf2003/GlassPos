@@ -24,12 +24,19 @@
     </div>
 
     <div class="note-detail-payment-metric">
-      <span>Pengembalian</span>
+      <span>Refund rincian</span>
       <strong
         data-payment-aggregate="refunded"
         data-rupiah="{{ $note['total_refunded_rupiah'] }}"
       >{{ number_format($note['total_refunded_rupiah'], 0, ',', '.') }}</strong>
     </div>
+
+    @if (($note['revision_refunded_rupiah'] ?? 0) > 0)
+      <div class="note-detail-payment-metric">
+        <span>Pengembalian revisi</span>
+        <strong data-payment-aggregate="revision_refunded" data-rupiah="{{ $note['revision_refunded_rupiah'] }}">{{ number_format($note['revision_refunded_rupiah'], 0, ',', '.') }}</strong>
+      </div>
+    @endif
 
     <div class="note-detail-payment-metric note-detail-payment-metric--outstanding">
       <span>Sisa</span>
@@ -40,7 +47,7 @@
     </div>
   </div>
 
-  <span class="visually-hidden" data-payment-aggregate="status">{{ $note['payment_status_label'] ?? '-' }}</span>
+  <span class="d-block mb-3 fw-semibold" data-payment-aggregate="status">{{ $note['payment_status_label'] ?? '-' }}</span>
 
   <div class="d-grid gap-2">
     @if ($note['can_edit_workspace'] ?? false)

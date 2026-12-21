@@ -9,7 +9,7 @@
                 class="form-control @error('reason') is-invalid @enderror"
                 placeholder="Contoh: salah input harga, revisi item, atau koreksi setelah review"
                 required
-            >{{ old('reason', 'Revisi nota via workspace') }}</textarea>
+            >{{ is_string($oldReason ?? null) ? $oldReason : 'Revisi nota via workspace' }}</textarea>
             @error('reason')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror

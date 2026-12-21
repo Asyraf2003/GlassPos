@@ -1,6 +1,6 @@
 (() => {
   const NS = (window.CashierNoteWorkspace = window.CashierNoteWorkspace || {});
-  const digits = (value) => Number.parseInt(String(value || "").replace(/\D+/g, "") || "0", 10);
+  const digits = window.noteInteger;
   const format = (value) => Number(value || 0).toLocaleString("id-ID");
 
   const productLineTotal = (scope) => {

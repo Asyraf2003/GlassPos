@@ -16,6 +16,11 @@ final class RecordNoteRevisionSurplusRefundPaymentGuard
             throw new DomainException('Surplus refund_paid hanya boleh dicatat oleh admin.');
         }
 
+        return $this->validateSettlement($command);
+    }
+
+    public function validateSettlement(RecordNoteRevisionSurplusRefundPaymentCommand $command): string
+    {
         $reason = trim($command->reason);
 
         if ($reason === '') {

@@ -33,7 +33,7 @@ final class EnsureCashierNoteAccess
                 || $request->routeIs('cashier.notes.cancel')
                 || $request->routeIs('cashier.notes.restore')) {
                 $canAccess = $this->accessData->ensureCanView($noteId);
-            } elseif ($request->routeIs('cashier.notes.workspace.edit')) {
+            } elseif ($request->routeIs('cashier.notes.workspace.edit', 'cashier.notes.workspace.update', 'cashier.notes.rows.store')) {
                 $canAccess = $this->accessData->ensureCanOpenWorkspaceEdit($noteId);
             } else {
                 $canAccess = $this->accessData->ensureCanMutateOpenNote($noteId);

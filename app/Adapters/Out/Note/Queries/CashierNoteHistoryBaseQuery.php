@@ -45,7 +45,7 @@ final class CashierNoteHistoryBaseQuery
             ]);
 
         $query = $this->applySearch($query, $criteria->search);
-        $query = $this->applyBucket($query, $criteria->bucket);
+        $query = $this->applyBucket($query, $criteria->bucket, $criteria->anchorDateText);
 
         return $this->applyOrdering($query, $criteria->bucket)
             ->orderByDesc('note_history_projection.note_id')
@@ -69,11 +69,15 @@ final class CashierNoteHistoryBaseQuery
         });
     }
 
-    private function applyBucket(Builder $query, string $bucket): Builder
+    private function applyBucket(Builder $query, string $bucket, string $today): Builder
     {
+        if ($bucket === CashierNoteHistoryCriteria::BUCKET_RECENT) {
+            return $query->whereIn('notes.transaction_date', [$today, (new \DateTimeImmutable($today))->modify('-1 day')->format('Y-m-d')]);
+        }
+
         if ($bucket === CashierNoteHistoryCriteria::BUCKET_COMPLETED) {
             return $query
-                ->whereDate('notes.closed_at', '=', date('Y-m-d'))
+                ->whereDate('notes.closed_at', '=', $today)
                 ->where(function (Builder $builder): void {
                     $builder
                         ->where('note_history_projection.outstanding_rupiah', '<=', 0)

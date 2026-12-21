@@ -17,7 +17,7 @@ final class CashierRefundedNoteDetailViewFeatureTest extends TestCase
     use RefreshDatabase;
     use SeedsMinimalNotePaymentFixture;
 
-    public function test_refunded_note_detail_hides_payment_actions_and_workspace_edit(): void
+    public function test_refunded_note_detail_hides_payment_but_allows_revision(): void
     {
         $user = $this->seedKasir();
         $this->seedRefundedPaidServiceOnlyNote();
@@ -27,8 +27,8 @@ final class CashierRefundedNoteDetailViewFeatureTest extends TestCase
             ->assertSee('Info Nota')->assertSee('Rincian Nota')
             ->assertSee('Rincian Nota')
             ->assertDontSee('Lunasi')
-            ->assertDontSee('Edit Nota')
-            ->assertDontSee(route('cashier.notes.workspace.edit', ['noteId' => 'note-1']), false);
+            ->assertSee('Edit Nota')
+            ->assertSee(route('cashier.notes.workspace.edit', ['noteId' => 'note-1']), false);
     }
 
     private function seedKasir(): User

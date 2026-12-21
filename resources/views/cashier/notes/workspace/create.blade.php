@@ -50,9 +50,11 @@
                 @method('PATCH')
             @endif
             @if (($workspaceMode ?? 'create') === 'edit')
+                <input type="hidden" name="expected_net_paid_rupiah" value="{{ $workspacePaymentSettlement['net_paid_rupiah'] ?? '' }}">
+                <input type="hidden" name="expected_total_rupiah" id="revision-expected-total">
                 <input type="hidden" name="base_revision_id" value="{{ $baseRevisionId ?? '' }}">
             @endif
-            <input type="hidden" name="idempotency_key" value="{{ old('idempotency_key', $idempotencyKey ?? '') }}">
+            <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey ?? '' }}">
 
             <div class="workspace-pos-layout">
                 <main class="workspace-entry-pane">
@@ -75,6 +77,8 @@
         @include('cashier.notes.workspace.partials.refund-modal')
 
         <script id="cashier-note-workspace-config" type="application/json">{!! json_encode([
+            'paymentDateDefault' => $paymentDateDefault ?? null,
+            'revisionStock' => $revisionStock ?? [],
             'oldItems' => is_array($oldItems) ? array_values($oldItems) : [],
             'oldNote' => is_array($oldNote ?? null) ? $oldNote : [],
             'oldInlinePayment' => is_array($oldInlinePayment ?? null) ? $oldInlinePayment : [],
@@ -97,6 +101,7 @@
 @endsection
 
 @push('scripts')
+<script src="{{ asset('assets/static/js/pages/note-integer-input.js') }}?v={{ config('app.asset_version') }}"></script>
     <script src="{{ asset('assets/static/js/shared/product-display.js') }}?v={{ config('app.asset_version') }}"></script>
     <script src="{{ asset('assets/static/js/shared/admin-money-input.js') }}?v={{ config('app.asset_version') }}"></script>
     <script src="{{ asset('assets/static/js/pages/cashier-note-workspace/rows.js') }}?v={{ config('app.asset_version') }}"></script>

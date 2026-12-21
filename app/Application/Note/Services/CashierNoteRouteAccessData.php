@@ -75,9 +75,7 @@ final readonly class CashierNoteRouteAccessData
 
         $this->guard->assertCanView($note, $this->clock->now());
 
-        if ($note->isRefunded()) {
-            throw new DomainException('Kasir tidak boleh membuka workspace edit untuk note refund.');
-        }
+        $note->assertNotCancelled();
 
         return true;
     }

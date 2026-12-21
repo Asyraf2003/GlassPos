@@ -15,6 +15,11 @@ final class CreateNoteRevisionSurplusRefundDueGuard
             throw new DomainException('Surplus refund_due hanya boleh dibuat oleh admin.');
         }
 
+        return $this->validateSettlement($command);
+    }
+
+    public function validateSettlement(CreateNoteRevisionSurplusRefundDueCommand $command): string
+    {
         $reason = trim($command->reason);
 
         if ($reason === '') {

@@ -27,18 +27,18 @@ final class CreateTransactionWorkspacePageController extends Controller
         $packageLookupEndpoint = route('cashier.notes.packages.lookup');
         $serviceLookupEndpoint = route('cashier.notes.services.lookup');
         $serviceStoreEndpoint = route('cashier.notes.services.store');
-        $oldIdempotencyKey = $request->old('idempotency_key');
+        $oldInput = $request->session()->get('_old_input', []);
+        $sessionHasOldInput = is_array($oldInput) && isset($oldInput['note']) && !array_key_exists('base_revision_id', $oldInput);
+        $oldIdempotencyKey = $sessionHasOldInput ? ($oldInput['idempotency_key'] ?? null) : null;
         $idempotencyKey = is_string($oldIdempotencyKey) && trim($oldIdempotencyKey) !== ''
             ? trim($oldIdempotencyKey)
             : $uuid->generate();
 
-        $oldInput = $request->session()->get('_old_input', []);
-        $sessionHasOldInput = is_array($oldInput) && $oldInput !== [];
         $draftPayload = $draftPayloads->load($request, $sessionHasOldInput);
 
-        $oldNote = old('note');
-        $oldItems = old('items');
-        $oldInlinePayment = old('inline_payment');
+        $oldNote = $sessionHasOldInput ? ($oldInput['note'] ?? null) : null;
+        $oldItems = $sessionHasOldInput ? ($oldInput['items'] ?? null) : null;
+        $oldInlinePayment = $sessionHasOldInput ? ($oldInput['inline_payment'] ?? null) : null;
 
         $noteFromDraft = is_array($draftPayload['note'] ?? null) ? $draftPayload['note'] : [];
         $itemsFromDraft = is_array($draftPayload['items'] ?? null) ? array_values($draftPayload['items']) : [];

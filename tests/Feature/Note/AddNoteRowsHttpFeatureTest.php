@@ -84,7 +84,7 @@ final class AddNoteRowsHttpFeatureTest extends TestCase
         ]);
     }
 
-    public function test_cashier_cannot_add_rows_to_closed_paid_note(): void
+    public function test_cashier_cannot_add_rows_to_paid_note_without_revision_base(): void
     {
         $this->loginAsKasir();
 
@@ -144,7 +144,7 @@ final class AddNoteRowsHttpFeatureTest extends TestCase
             ]],
         ]);
 
-        $response->assertForbidden();
+        $response->assertSessionHasErrors('base_revision_id');
         $this->assertDatabaseMissing('work_items', [
             'note_id' => 'note-2',
             'line_no' => 2,
