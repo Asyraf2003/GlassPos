@@ -75,18 +75,18 @@ final class CreateTransactionWorkspaceInlinePaymentAmountResolverFeatureTest ext
         $this->assertSame(70000, $amount);
     }
 
-    public function test_pay_partial_allows_amount_below_outstanding(): void
+    public function test_pay_partial_rejects_second_dp_below_outstanding(): void
     {
         $note = $this->seedNote('note-inline-amount-5', 100000);
         $this->seedPayment('payment-inline-amount-5', 40000);
         $this->seedLegacyAllocation('allocation-inline-amount-5', 'payment-inline-amount-5', 'note-inline-amount-5', 40000);
 
-        $amount = app(CreateTransactionWorkspaceInlinePaymentAmountResolver::class)->resolve($note, [
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('Lunasi seluruh sisa tagihan.');
+        app(CreateTransactionWorkspaceInlinePaymentAmountResolver::class)->resolve($note, [
             'decision' => 'pay_partial',
             'amount_paid_rupiah' => 50000,
         ]);
-
-        $this->assertSame(50000, $amount);
     }
 
     public function test_pay_partial_allows_amount_equal_to_outstanding_as_settlement(): void

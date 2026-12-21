@@ -53,7 +53,8 @@ final class CreateTransactionWorkspacePageController extends Controller
         $resolvedInlinePayment = is_array($oldInlinePayment) ? $oldInlinePayment : [
             'decision' => $inlinePaymentFromDraft['decision'] ?? 'skip',
             'payment_method' => $inlinePaymentFromDraft['payment_method'] ?? 'cash',
-            'paid_at' => $inlinePaymentFromDraft['paid_at'] ?? date('Y-m-d'),
+            // A saved cart has not collected any money yet. Default to the checkout date.
+            'paid_at' => now()->toDateString(),
             'amount_paid_rupiah' => $inlinePaymentFromDraft['amount_paid_rupiah'] ?? '',
             'amount_received_rupiah' => $inlinePaymentFromDraft['amount_received_rupiah'] ?? '',
             'notes' => $inlinePaymentFromDraft['notes'] ?? '',

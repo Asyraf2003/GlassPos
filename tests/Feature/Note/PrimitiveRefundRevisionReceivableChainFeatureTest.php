@@ -33,12 +33,11 @@ final class PrimitiveRefundRevisionReceivableChainFeatureTest extends TestCase
         $p1 = (string) DB::table('customer_payments')->value('id');
         $this->projection($noteId, 395933, 73129, 322804);
         $this->advancePrimitiveTime();
-        $this->post($paymentRoute, $this->primitivePayment('chain-b-dp2', 89457, 'transfer'))->assertSessionHasNoErrors();
-        $p2 = (string) DB::table('customer_payments')->where('id', '<>', $p1)->value('id');
-        $this->projection($noteId, 395933, 162586, 233347);
+        $this->post($paymentRoute, $this->primitivePayment('chain-b-dp2', 89457, 'transfer'))->assertSessionHasErrors('payment');
+        $this->projection($noteId, 395933, 73129, 322804);
         $this->advancePrimitiveTime();
-        $this->post($paymentRoute, $this->primitivePayment('chain-b-full', 233347, 'cash', 250009))->assertSessionHasNoErrors();
-        $p3 = (string) DB::table('customer_payments')->whereNotIn('id', [$p1, $p2])->value('id');
+        $this->post($paymentRoute, $this->primitivePayment('chain-b-full', 322804, 'cash', 350009))->assertSessionHasNoErrors();
+        $p3 = (string) DB::table('customer_payments')->whereNotIn('id', [$p1])->value('id');
         $this->projection($noteId, 395933, 395933, 0);
         $payments = $this->primitiveRows('customer_payments');
         $cash = $this->primitiveRows('customer_payment_cash_details');
@@ -51,9 +50,9 @@ final class PrimitiveRefundRevisionReceivableChainFeatureTest extends TestCase
         $refund = ['selected_row_ids' => [$oldP], 'stock_returns' => [$oldP => true], 'refunded_at' => '2026-09-15', 'reason' => 'Chain B one logical refund', 'idempotency_key' => 'chain-b-refund'];
         $this->post($refundRoute, $refund)->assertSessionHasNoErrors();
         $this->projection($noteId, 253394, 253394, 0);
-        $this->assertDatabaseCount('customer_refunds', 3);
-        $this->assertDatabaseCount('refund_component_allocations', 3);
-        foreach ([$p1 => 20002, $p2 => 89457, $p3 => 33080] as $paymentId => $amount) {
+        $this->assertDatabaseCount('customer_refunds', 2);
+        $this->assertDatabaseCount('refund_component_allocations', 2);
+        foreach ([$p1 => 20002, $p3 => 122537] as $paymentId => $amount) {
             $this->assertDatabaseHas('customer_refunds', ['customer_payment_id' => $paymentId, 'amount_rupiah' => $amount]);
             $this->assertDatabaseHas('refund_component_allocations', ['customer_payment_id' => $paymentId, 'work_item_id' => $oldP, 'component_ref_id' => $oldP, 'refunded_amount_rupiah' => $amount]);
         }
@@ -103,22 +102,22 @@ final class PrimitiveRefundRevisionReceivableChainFeatureTest extends TestCase
         self::assertSame($r1Rows, DB::table('note_revision_lines')->where('note_revision_id', $r1)->orderBy('id')->get()->toJson());
         self::assertSame($r2Rows, DB::table('note_revision_lines')->where('note_revision_id', $r2)->orderBy('id')->get()->toJson());
         $this->advancePrimitiveTime();
-        $this->actingAs($cashier)->post($paymentRoute, $this->primitivePayment('chain-b-new-dp', 27119, 'transfer'))->assertSessionHasNoErrors();
-        $this->projection($noteId, 427741, 268777, 158964);
-        self::assertSame(268777, (int) DB::table('payment_component_allocations')->sum('allocated_amount_rupiah'));
+        $this->actingAs($cashier)->post($paymentRoute, $this->primitivePayment('chain-b-new-dp', 27119, 'transfer'))->assertSessionHasErrors('payment');
+        $this->projection($noteId, 427741, 241658, 186083);
+        self::assertSame(241658, (int) DB::table('payment_component_allocations')->sum('allocated_amount_rupiah'));
         $this->assertDatabaseHas('notes', ['id' => $noteId, 'note_state' => 'open']);
         $this->advancePrimitiveTime();
-        $this->post($paymentRoute, $this->primitivePayment('chain-b-second-close', 158964, 'cash', 170003))->assertSessionHasNoErrors();
+        $this->post($paymentRoute, $this->primitivePayment('chain-b-second-close', 186083, 'cash', 200003))->assertSessionHasNoErrors();
         $this->projection($noteId, 427741, 427741, 0);
         self::assertSame(427741, (int) DB::table('payment_component_allocations')->sum('allocated_amount_rupiah'));
         self::assertSame(582016, (int) DB::table('customer_payments')->sum('amount_rupiah'));
-        $this->assertDatabaseCount('customer_payments', 5);
+        $this->assertDatabaseCount('customer_payments', 3);
         $this->assertDatabaseCount('customer_payment_cash_details', 3);
-        $this->assertDatabaseHas('customer_payment_cash_details', ['amount_paid_rupiah' => 158964, 'amount_received_rupiah' => 170003, 'change_rupiah' => 11039]);
+        $this->assertDatabaseHas('customer_payment_cash_details', ['amount_paid_rupiah' => 186083, 'amount_received_rupiah' => 200003, 'change_rupiah' => 13920]);
         $this->assertDatabaseHas('notes', ['id' => $noteId, 'note_state' => 'closed']);
         self::assertSame(2, DB::table('note_mutation_events')->where('mutation_type', 'note_closed')->count());
         self::assertSame(1, DB::table('note_mutation_events')->where('mutation_type', 'note_reopened')->count());
-        self::assertSame($payments, DB::table('customer_payments')->whereIn('id', [$p1, $p2, $p3])->orderBy('id')->get()->toJson());
+        self::assertSame($payments, DB::table('customer_payments')->whereIn('id', [$p1, $p3])->orderBy('id')->get()->toJson());
         self::assertSame($cash, DB::table('customer_payment_cash_details')->whereIn('customer_payment_id', [$p1, $p3])->orderBy('customer_payment_id')->get()->toJson());
         self::assertSame($surplusDue, $this->primitiveRows('note_revision_surplus_dispositions'));
         self::assertSame($surplusPaid, $this->primitiveRows('note_revision_surplus_refund_payments'));

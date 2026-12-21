@@ -11,9 +11,10 @@ final class DatabaseServiceProductTemplateAdminLineInput
 {
     /**
      * @param  array<string, mixed>  $data
+     * @param  array<string, int>  $existingQuantities
      * @return list<array{product_id:string,qty:int,sort_order:int}>
      */
-    public function fromData(array $data): array
+    public function fromData(array $data, array $existingQuantities = []): array
     {
         $inputLines = is_array($data['product_lines'] ?? null) ? $data['product_lines'] : [];
         $lines = [[
@@ -37,17 +38,26 @@ final class DatabaseServiceProductTemplateAdminLineInput
 
         $this->assertDistinct($lines);
 
+        foreach ($lines as $index => $line) {
+            $lines[$index]['qty'] = (int) ($data['quantities'][$index] ?? $existingQuantities[$line['product_id']] ?? 1);
+        }
+
         return $lines;
     }
 
     /** @param list<array{product_id:string,qty:int,sort_order:int}> $lines */
     public function total(array $lines): int
     {
-        return array_reduce(
+        $total = array_reduce(
             $lines,
             fn (int $sum, array $line): int => $sum + ($this->productPrice($line['product_id']) * $line['qty']),
             0,
         );
+        if ($total > 2147483647) {
+            throw ValidationException::withMessages(['quantities' => 'Total produk paket terlalu besar. Periksa jumlah produk.']);
+        }
+
+        return $total;
     }
 
     private function productPrice(string $productId): int

@@ -21,6 +21,7 @@
     if (!first) return;
 
     window.requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
       first.focus();
 
       if (typeof first.select === "function") {

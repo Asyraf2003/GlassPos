@@ -109,13 +109,13 @@ final class PrimitiveInventoryRevisionRefundChainFeatureTest extends TestCase
         self::assertSame($before, $this->evidence(), 'Refunded P2 cannot acquire current rights');
         $stock = $this->primitiveRows('inventory_movements');
         $this->advancePrimitiveTime();
-        $this->post($pay, $this->primitivePayment('chain-d-partial', 11009, 'cash', 20003))->assertSessionHasNoErrors();
-        $this->checkpoint($id, 310775, 388066, 95026, 17735, [16, 23, 17]);
-        $this->assertDatabaseHas('customer_payment_cash_details', ['amount_paid_rupiah' => 11009, 'amount_received_rupiah' => 20003, 'change_rupiah' => 8994]);
+        $this->post($pay, $this->primitivePayment('chain-d-partial', 11009, 'cash', 20003))->assertSessionHasErrors('payment');
+        $this->checkpoint($id, 310775, 377057, 95026, 28744, [16, 23, 17]);
+        $this->assertDatabaseMissing('customer_payment_cash_details', ['amount_paid_rupiah' => 11009]);
         $this->advancePrimitiveTime();
-        $this->post($pay, $this->primitivePayment('chain-d-final', 17735, 'cash', 20009))->assertSessionHasNoErrors();
+        $this->post($pay, $this->primitivePayment('chain-d-final', 28744, 'cash', 30009))->assertSessionHasNoErrors();
         $this->checkpoint($id, 310775, 405801, 95026, 0, [16, 23, 17]);
-        $this->assertDatabaseHas('customer_payment_cash_details', ['amount_paid_rupiah' => 17735, 'amount_received_rupiah' => 20009, 'change_rupiah' => 2274]);
+        $this->assertDatabaseHas('customer_payment_cash_details', ['amount_paid_rupiah' => 28744, 'amount_received_rupiah' => 30009, 'change_rupiah' => 1265]);
         self::assertSame($stock, $this->primitiveRows('inventory_movements'));
         $this->assertDatabaseHas('notes', ['id' => $id, 'note_state' => 'closed']);
     }

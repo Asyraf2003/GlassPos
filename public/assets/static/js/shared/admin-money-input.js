@@ -20,9 +20,9 @@
       return;
     }
 
+    if (display.value === "") display.value = raw.value;
     const sync = () => {
-      const sourceValue = display.value !== "" ? display.value : raw.value;
-      const digits = digitsOnly(sourceValue);
+      const digits = digitsOnly(display.value);
 
       raw.value = digits;
       display.value = formatThousands(digits);

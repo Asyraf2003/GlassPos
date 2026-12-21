@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Note\Services;
 
 use App\Core\Note\Note\Note;
+use App\Core\Payment\Policies\PaymentAllocationPolicy;
 use App\Core\Shared\Exceptions\DomainException;
 use App\Ports\Out\Payment\CustomerRefundReaderPort;
 use App\Ports\Out\Note\NoteRevisionSurplusDispositionReaderPort;
@@ -28,11 +29,15 @@ final class CreateTransactionWorkspaceInlinePaymentAmountResolver
         $decision = (string) ($payment['decision'] ?? 'skip');
         $outstandingAmount = $this->outstandingAmount($note);
 
-        return match ($decision) {
+        $amount = match ($decision) {
             'pay_full' => $this->resolveFull($outstandingAmount),
             'pay_partial' => $this->resolvePartial($payment, $outstandingAmount),
             default => throw new DomainException('Keputusan pembayaran workspace tidak valid.'),
         };
+
+        PaymentAllocationPolicy::assertSettlement($note->totalRupiah()->amount() - $outstandingAmount, $outstandingAmount, $amount);
+
+        return $amount;
     }
 
     private function resolveFull(int $outstandingAmount): int

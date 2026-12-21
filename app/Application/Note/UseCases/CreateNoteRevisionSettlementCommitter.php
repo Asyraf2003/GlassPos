@@ -18,9 +18,6 @@ final class CreateNoteRevisionSettlementCommitter
     ) {
     }
 
-    /**
-     * @param array<string, mixed> $payload
-     */
     public function commit(
         string $revisionId,
         string $noteRootId,
@@ -29,7 +26,6 @@ final class CreateNoteRevisionSettlementCommitter
         ?string $actorId,
         string $reason,
         NoteRevision $revision,
-        array $payload,
         DateTimeImmutable $createdAt,
     ): CreateNoteRevisionResult {
         $settlement = $this->settlements->build(
@@ -53,7 +49,7 @@ final class CreateNoteRevisionSettlementCommitter
             $settlement,
             $actorId,
             $reason,
-            $this->effectiveAt($payload, $createdAt),
+            $createdAt,
         );
 
         if ($result->isSuccess() && $settlement->surplusRupiah > 0) {
@@ -64,19 +60,5 @@ final class CreateNoteRevisionSettlementCommitter
         }
 
         return $result;
-    }
-
-    /**
-     * @param array<string, mixed> $payload
-     */
-    private function effectiveAt(array $payload, DateTimeImmutable $fallback): DateTimeImmutable
-    {
-        $date = trim((string) ($payload['note']['transaction_date'] ?? ''));
-
-        if ($date === '') {
-            return $fallback;
-        }
-
-        return new DateTimeImmutable($date);
     }
 }

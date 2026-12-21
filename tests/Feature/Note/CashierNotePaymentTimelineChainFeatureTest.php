@@ -25,7 +25,7 @@ final class CashierNotePaymentTimelineChainFeatureTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_three_payment_events_remain_visible_newest_first_with_exact_financial_detail(): void
+    public function test_rejected_second_dp_leaves_two_events_remain_visible_newest_first_with_exact_financial_detail(): void
     {
         $user = $this->seedCashierAndNote();
         $today = date('Y-m-d');
@@ -51,21 +51,22 @@ final class CashierNotePaymentTimelineChainFeatureTest extends TestCase
             'amount_paid' => 150000,
             'paid_at' => $today,
             'idempotency_key' => 'timeline-payment-150',
-        ])->assertSessionHasNoErrors();
+        ])->assertSessionHasErrors('payment');
+        $this->assertDatabaseCount('customer_payments', 1);
 
         Carbon::setTestNow($today.' 14:00:00');
         $this->actingAs($user)->post($route, [
             'selected_row_ids' => $selectedRows,
             'payment_method' => 'cash',
-            'amount_paid' => 250000,
-            'amount_received' => 300000,
+            'amount_paid' => 400000,
+            'amount_received' => 450000,
             'paid_at' => $today,
             'idempotency_key' => 'timeline-payment-250',
         ])->assertSessionHasNoErrors();
 
-        self::assertSame(3, DB::table('customer_payments')->count());
+        self::assertSame(2, DB::table('customer_payments')->count());
         self::assertSame(500000, (int) DB::table('customer_payments')->sum('amount_rupiah'));
-        self::assertSame(3, DB::table('payment_component_allocations')->count());
+        self::assertSame(2, DB::table('payment_component_allocations')->count());
         self::assertSame(500000, (int) DB::table('payment_component_allocations')->sum('allocated_amount_rupiah'));
         $this->assertDatabaseHas('customer_payment_cash_details', [
             'amount_paid_rupiah' => 100000,
@@ -73,8 +74,8 @@ final class CashierNotePaymentTimelineChainFeatureTest extends TestCase
             'change_rupiah' => 20000,
         ]);
         $this->assertDatabaseHas('customer_payment_cash_details', [
-            'amount_paid_rupiah' => 250000,
-            'amount_received_rupiah' => 300000,
+            'amount_paid_rupiah' => 400000,
+            'amount_received_rupiah' => 450000,
             'change_rupiah' => 50000,
         ]);
         $this->assertDatabaseHas('note_history_projection', [
@@ -87,24 +88,23 @@ final class CashierNotePaymentTimelineChainFeatureTest extends TestCase
         self::assertNotNull($data);
         $timeline = $data['note']['payment_timeline'];
 
-        self::assertSame([250000, 150000, 100000], array_column($timeline, 'payment_amount_rupiah'));
-        self::assertSame(['Pelunasan', 'Bayar Sebagian', 'Bayar Sebagian'], array_column($timeline, 'semantic_label'));
-        self::assertSame([0, 250000, 400000], array_column($timeline, 'remaining_after_rupiah'));
-        self::assertSame(['cash', 'transfer', 'cash'], array_column($timeline, 'payment_method'));
-        self::assertSame(300000, $timeline[0]['amount_received_rupiah']);
+        self::assertSame([400000, 100000], array_column($timeline, 'payment_amount_rupiah'));
+        self::assertSame(['Pelunasan', 'Bayar Sebagian'], array_column($timeline, 'semantic_label'));
+        self::assertSame([0, 400000], array_column($timeline, 'remaining_after_rupiah'));
+        self::assertSame(['cash', 'cash'], array_column($timeline, 'payment_method'));
+        self::assertSame(450000, $timeline[0]['amount_received_rupiah']);
         self::assertSame(50000, $timeline[0]['change_rupiah']);
 
         $this->actingAs($user)
             ->get(route('cashier.notes.show', ['noteId' => 'note-payment-timeline']))
             ->assertOk()
             ->assertSeeInOrder([
-                'data-payment-amount-rupiah="250000"',
-                'data-payment-amount-rupiah="150000"',
+                'data-payment-amount-rupiah="400000"',
                 'data-payment-amount-rupiah="100000"',
             ], false)
-            ->assertSee('Diterima Rp 300.000')
+            ->assertSee('Diterima Rp 450.000')
             ->assertSee('Kembalian Rp 50.000')
-            ->assertSee('Transfer')
+            ->assertDontSee('data-payment-amount-rupiah="150000"', false)
             ->assertSee('Sisa Rp 0');
     }
 

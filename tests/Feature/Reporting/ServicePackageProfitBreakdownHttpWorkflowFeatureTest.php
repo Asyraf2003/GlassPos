@@ -126,6 +126,7 @@ final class ServicePackageProfitBreakdownHttpWorkflowFeatureTest extends TestCas
             ]);
 
         $payment = $this->post(route('cashier.notes.payments.store', ['noteId' => $noteId]), [
+            'idempotency_key' => 'pay-package-'.$noteId,
             'selected_row_ids' => [
                 $workItemId.'::service_store_stock_part::'.(string) $lineIds['http-flow-product-a'],
                 $workItemId.'::service_store_stock_part::'.(string) $lineIds['http-flow-product-b'],
@@ -387,6 +388,7 @@ final class ServicePackageProfitBreakdownHttpWorkflowFeatureTest extends TestCas
         $this->loginAsKasir();
 
         $payment = $this->post(route('cashier.notes.payments.store', ['noteId' => $noteId]), [
+            'idempotency_key' => 'pay-package-'.$noteId,
             'selected_row_ids' => [
                 $workItemId.'::service_store_stock_part::'.(string) $lineIds['http-revision-product-a'],
                 $workItemId.'::service_store_stock_part::'.(string) $lineIds['http-revision-product-b'],

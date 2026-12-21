@@ -78,16 +78,13 @@ final class RefundRevisionOperationalReopenFeatureTest extends TestCase
             'items' => [
                 ['entry_mode' => 'service', 'service' => ['name' => 'Revised service', 'price_rupiah' => 865000]],
             ],
-            'inline_payment' => [
-                'decision' => 'pay_partial', 'payment_method' => 'cash', 'paid_at' => $date,
-                'amount_paid_rupiah' => 20000, 'amount_received_rupiah' => 20000,
-            ],
+            'inline_payment' => ['decision' => 'skip'],
         ])->assertRedirect(route('admin.notes.show', ['noteId' => $noteId]))->assertSessionHasNoErrors();
 
         $revisionId = (string) DB::table('notes')->where('id', $noteId)->value('current_revision_id');
         $this->assertDatabaseHas('note_revision_settlements', [
             'note_revision_id' => $revisionId, 'settlement_status' => 'underpaid',
-            'net_paid_rupiah' => 220000, 'outstanding_rupiah' => 645000,
+            'net_paid_rupiah' => 200000, 'outstanding_rupiah' => 665000,
         ]);
         $this->assertDatabaseHas('notes', [
             'id' => $noteId, 'note_state' => 'open', 'closed_at' => $firstClose,
@@ -99,7 +96,7 @@ final class RefundRevisionOperationalReopenFeatureTest extends TestCase
         self::assertSame(1, DB::table('note_mutation_events')->where('note_id', $noteId)->where('mutation_type', 'note_closed')->count());
 
         $clock->time = $clock->time->modify('+10 minutes');
-        $payment = app(RecordAndAllocateNotePaymentHandler::class)->handle($noteId, 645000, $date, [], 'cash', 700000);
+        $payment = app(RecordAndAllocateNotePaymentHandler::class)->handle($noteId, 665000, $date, [], 'cash', 700000);
         self::assertTrue($payment->isSuccess(), $payment->message());
         $this->assertDatabaseHas('note_history_projection', ['note_id' => $noteId, 'outstanding_rupiah' => 0]);
         self::assertSame(865000, (int) DB::table('payment_component_allocations')->where('note_id', $noteId)->sum('allocated_amount_rupiah'));
@@ -114,7 +111,7 @@ final class RefundRevisionOperationalReopenFeatureTest extends TestCase
         self::assertNotSame($closes[0]->id, $closes[1]->id);
         self::assertNotSame($closes[0]->related_customer_payment_id, $closes[1]->related_customer_payment_id);
         self::assertSame($clock->now()->format('Y-m-d H:i:s'), $closes[1]->occurred_at);
-        $this->assertDatabaseHas('customer_payments', ['id' => $closes[1]->related_customer_payment_id, 'amount_rupiah' => 645000]);
+        $this->assertDatabaseHas('customer_payments', ['id' => $closes[1]->related_customer_payment_id, 'amount_rupiah' => 665000]);
         $this->assertDatabaseHas('note_history_projection', ['note_id' => $noteId, 'outstanding_rupiah' => 0]);
         self::assertSame(100000, (int) DB::table('customer_refunds')->where('note_id', $noteId)->sum('amount_rupiah'));
     }

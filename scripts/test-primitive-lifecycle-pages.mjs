@@ -74,20 +74,20 @@ try {
     await call('Network.setExtraHTTPHeaders', {headers: {'X-Proof-Handset': width === 390 ? '1' : '0'}});
     await navigate('a3-detail');
     assert.equal(await evaluate(`document.body.dataset.noteDevice`), width === 390 ? 'handset' : 'desktop');
-    await evaluate(`document.querySelector('[data-payment-intent="pay"]').click()`);
+    await evaluate(`document.querySelector('[data-payment-intent="settle"]').click()`);
     await until(() => evaluate(`document.querySelector('#note-payment-modal').classList.contains('show')`), 'modal opens');
     await sleep(400);
     assert.equal(await evaluate(`document.querySelector('#note-payment-modal').contains(document.activeElement)`), true, 'focus is in payment modal');
-    await evaluate(`(() => { const input = document.querySelector('#detail_payment_amount_paid_display'); input.value = '112903'; input.dispatchEvent(new Event('input', {bubbles: true})); document.querySelector('#detail-payment-open-cash').click(); const tender = document.querySelector('#inline_payment_amount_received_display'); tender.value = '120011'; tender.dispatchEvent(new Event('input', {bubbles: true})); })()`);
+    await evaluate(`(() => { document.querySelector('#detail-payment-open-cash').click(); const tender = document.querySelector('#inline_payment_amount_received_display'); tender.value = '260007'; tender.dispatchEvent(new Event('input', {bubbles: true})); })()`);
     assert.equal(await evaluate(`document.getElementById('detail-payment-submit-cash').disabled`), false);
     await evaluate(`(() => {const input=document.getElementById('inline_payment_amount_received_display');input.value='1';input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
     assert.equal(await evaluate(`document.getElementById('detail-payment-submit-cash').disabled`), true, 'insufficient tender disables save');
-    await evaluate(`(() => {const input=document.getElementById('inline_payment_amount_received_display');input.value='120011';input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+    await evaluate(`(() => {const input=document.getElementById('inline_payment_amount_received_display');input.value='260007';input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
     const money = await evaluate(`['workspace-cash-payable-text','workspace-cash-change-text','workspace-cash-remaining-text'].map(id => Number(document.getElementById(id).textContent.replace(/\\D/g,'')))`);
-    assert.deepEqual(money, [112903, 7108, 137983]);
+    assert.deepEqual(money, [250886, 9121, 0]);
     await evaluate(`document.querySelector('#detail-payment-back-cash').click(); document.querySelector('#detail-payment-open-cash').click()`);
-    assert.equal(await evaluate(`Number(document.getElementById('workspace-cash-payable-text').textContent.replace(/\\D/g,''))`), 112903);
-    await evaluate(`(() => {const input=document.getElementById('inline_payment_amount_received_display');input.value='120011';input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+    assert.equal(await evaluate(`Number(document.getElementById('workspace-cash-payable-text').textContent.replace(/\\D/g,''))`), 250886);
+    await evaluate(`(() => {const input=document.getElementById('inline_payment_amount_received_display');input.value='260007';input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
     const bounds = await evaluate(`(() => {const r=document.querySelector('#note-payment-modal .modal-dialog').getBoundingClientRect();return {left:r.left,right:r.right,width:innerWidth};})()`);
     assert.ok(bounds.left >= 0 && bounds.right <= bounds.width + 1, 'modal fits viewport');
     const screenshot = await call('Page.captureScreenshot', {format: 'png'});
@@ -97,9 +97,9 @@ try {
     assert.equal(await evaluate(`(() => {const r=document.getElementById('detail-payment-submit-cash').getBoundingClientRect();return r.top >= 0 && r.bottom <= innerHeight;})()`), true, 'save reachable by modal scroll');
     await evaluate(`document.querySelector('#note-payment-modal .btn-close').click()`);
     await until(() => evaluate(`!document.body.classList.contains('modal-open') && !document.querySelector('.modal-backdrop')`), 'modal closes and releases scroll');
-    await evaluate(`document.querySelector('[data-payment-intent="pay"]').click()`);
+    await evaluate(`document.querySelector('[data-payment-intent="settle"]').click()`);
     await sleep(400);
-    assert.equal(await evaluate(`Number(document.getElementById('detail_payment_amount_paid').value)`), 112903, 'reopen preserves intent');
+    assert.equal(await evaluate(`Number(document.getElementById('detail_payment_amount_paid').value)`), 250886, 'reopen preserves intent');
     await navigate('a5-detail');
     assert.equal(await evaluate(`document.querySelector('[data-payment-intent="settle"]') === null`), true, 'closed note has no settle action');
     const history = await call('Page.getNavigationHistory');
@@ -160,8 +160,8 @@ try {
       assert.equal(await evaluate(`document.documentElement.scrollWidth <= innerWidth + 1`), true, `${checkpoint} no horizontal overflow`);
       if (checkpoint !== 'a3-editor') {
         const refunds = await evaluate(`Array.from(document.querySelectorAll('[data-refund-history-event]')).map(e => e.textContent)`);
-        assert.equal(refunds.length, 3);
-        for (const amount of ['20.002', '89.457', '33.080']) assert.ok(refunds.some(text => text.includes(amount)));
+        assert.equal(refunds.length, 2);
+        for (const amount of ['20.002', '122.537']) assert.ok(refunds.some(text => text.includes(amount)));
         assert.equal(await evaluate(`document.body.textContent.includes('Refund historis, bukan tagihan aktif')`), true);
         if (checkpoint === 'b6-detail') {
           assert.equal(await evaluate(`document.body.textContent.includes('Pengembalian Surplus Revisi') && document.body.textContent.includes('11.736')`), true);

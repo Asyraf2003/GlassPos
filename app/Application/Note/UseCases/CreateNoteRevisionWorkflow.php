@@ -111,7 +111,6 @@ final class CreateNoteRevisionWorkflow
             $actorId,
             $reason,
             $revision,
-            $payload,
             $createdAt,
         );
 

@@ -57,6 +57,13 @@
       >
         Edit Nota
       </a>
+      @if (collect($note['refund_rows'] ?? [])->contains(fn ($row) => ($row['refund_stock_return_count'] ?? 0) > 0))
+        <a href="{{ route($detailConfig['workspace_edit_route'], ['noteId' => $note['id'], 'exchange' => 1]) }}"
+           class="btn btn-outline-primary">Tukar Barang</a>
+      @endif
+    @endif
+    @if (($note['total_refunded_rupiah'] ?? 0) > 0 && request()->routeIs('cashier.notes.*'))
+      <a href="{{ route('cashier.notes.workspace.create') }}" class="btn btn-outline-primary">Buat Nota Baru</a>
     @endif
 
     @if ($note['can_show_payment_form'] ?? false)

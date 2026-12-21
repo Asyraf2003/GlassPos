@@ -32,6 +32,7 @@ final class CreateTransactionWorkspaceServiceStoreStockPackageTemplatePayloadGua
             throw new DomainException('Payload paket servis + produk tidak sesuai template aktif.');
         }
 
+        $submitted = (new CreateTransactionWorkspaceProductLineCollection())->lines($item['product_lines'] ?? []);
         foreach ($template->productLines as $index => $templateLine) {
             $line = $productLines[$index] ?? [];
             $productId = trim((string) ($line['product_id'] ?? ''));
@@ -40,6 +41,14 @@ final class CreateTransactionWorkspaceServiceStoreStockPackageTemplatePayloadGua
             if ($productId !== $templateLine->productId || $qty !== $templateLine->qty) {
                 throw new DomainException('Payload paket servis + produk tidak sesuai template aktif.');
             }
+            if (($submitted[$index]['unit_price_rupiah'] ?? null) !== $templateLine->defaultUnitPriceRupiah) {
+                throw new DomainException('Harga produk dalam paket berubah. Pilih ulang paket dan periksa total.');
+            }
+        }
+
+        // Legacy forms send a negotiated package total instead of a service price.
+        if (($service['price_rupiah'] ?? 0) > 0 && $service['price_rupiah'] !== $template->defaultServicePriceRupiah) {
+            throw new DomainException('Harga paket berubah. Pilih ulang paket dan periksa total sebelum membayar.');
         }
     }
 

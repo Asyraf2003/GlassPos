@@ -4,9 +4,9 @@ import {execFileSync} from 'node:child_process';
 // Use the existing Chromium harness and production payment modules at literal Blueprint0018 checkpoints.
 const checkpoints = [
   {name: 'A1', total: 395933, net: 0, mode: 'partial', paid: 73129, tender: 100003},
-  {name: 'A4', total: 413472, net: 162586, mode: 'partial', paid: 112903, tender: 120011},
-  {name: 'A5', total: 413472, net: 275489, mode: 'full', paid: 137983, tender: 150007},
-  {name: 'B8', total: 427741, net: 268777, mode: 'full', paid: 158964, tender: 170003},
+  {name: 'A4', total: 413472, net: 162586, mode: 'full', paid: 250886, tender: 260007},
+  {name: 'A5', total: 413472, net: 73129, mode: 'full', paid: 340343, tender: 350007},
+  {name: 'B8', total: 427741, net: 241658, mode: 'full', paid: 186083, tender: 200003},
 ];
 for (const point of checkpoints) {
   const payments = [];
