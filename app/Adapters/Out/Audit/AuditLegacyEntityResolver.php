@@ -6,6 +6,15 @@ namespace App\Adapters\Out\Audit;
 
 final class AuditLegacyEntityResolver
 {
+    public function type(array $context): ?string
+    {
+        return match (true) {
+            isset($context['note_id']), isset($context['note_root_id']) => 'note',
+            isset($context['capability']) => 'capability',
+            default => null,
+        };
+    }
+
     /**
      * @param array<string, mixed> $context
      */
@@ -29,6 +38,7 @@ final class AuditLegacyEntityResolver
     {
         return [
             'note_id',
+            'note_root_id',
             'supplier_invoice_id',
             'supplier_payment_id',
             'supplier_receipt_id',
@@ -36,6 +46,7 @@ final class AuditLegacyEntityResolver
             'employee_id',
             'debt_id',
             'payroll_id',
+            'capability',
         ];
     }
 

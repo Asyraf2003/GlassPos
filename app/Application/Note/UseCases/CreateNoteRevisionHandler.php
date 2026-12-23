@@ -27,6 +27,7 @@ final class CreateNoteRevisionHandler
         ?string $actorId = null,
         bool $enforceWorkspaceEditability = true,
         bool $clearEditDraft = false,
+        string $sourceChannel = 'transaction_workspace',
     ): CreateNoteRevisionResult {
         $started = false;
         $payload['_note_root_id'] = trim($noteRootId);
@@ -48,6 +49,7 @@ final class CreateNoteRevisionHandler
                 $payload,
                 $actorId,
                 $enforceWorkspaceEditability,
+                sourceChannel: $sourceChannel,
             );
 
             if ($result->isFailure()) {
@@ -57,7 +59,7 @@ final class CreateNoteRevisionHandler
             }
             $this->idempotency->succeed($payload, trim($noteRootId), $result);
 
-            $draftActor = trim((string) ($payload['_actor_id'] ?? ''));
+            $draftActor = $payload['_actor_id'];
             if ($draftActor !== '' && $clearEditDraft) {
                 $this->drafts->deleteForActorAndWorkspace($draftActor, 'edit:'.trim($noteRootId));
             }

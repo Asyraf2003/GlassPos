@@ -31,6 +31,8 @@ final class CreateNoteRevisionPayloadNoteBuilder
         array $payload,
         ?NoteRevision $currentRevision = null,
         array $currentWorkItems = [],
+        ?string $actorId = null,
+        string $sourceChannel = 'transaction_workspace',
     ): Note {
         $noteData = (array) ($payload['note'] ?? []);
         $items = $this->snapshotTrust->mark(
@@ -38,7 +40,7 @@ final class CreateNoteRevisionPayloadNoteBuilder
             $currentRevision,
             $currentWorkItems,
         );
-        $workItems = $this->workItems->build($noteRootId, $items);
+        $workItems = $this->workItems->build($noteRootId, $items, $actorId, $sourceChannel);
 
         if ($workItems === []) {
             throw new DomainException('Minimal satu item valid wajib ada untuk membuat revisi.');

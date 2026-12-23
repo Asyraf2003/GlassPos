@@ -36,10 +36,8 @@ final class CreateOnlyTransactionSeedContext
     }
 
     /**
-     * Reconstruct the product snapshot that existed immediately before a seed
-     * profile started. Current stock is adjusted only by the net stock movement
-     * already produced by that same profile, so reruns rebuild the exact same
-     * payload pool while still respecting prerequisite-profile consumption.
+     * Reconstruct stock before this step. Later steps in the same monthly
+     * run consume the same products and must also be reversed for a replay.
      *
      * @return list<object{id:string,harga_jual:int,qty_on_hand:int}>
      */
@@ -51,6 +49,13 @@ final class CreateOnlyTransactionSeedContext
         int $minimumCapacity = 0,
         bool $quantityDesc = false,
     ): array {
+        $loads = ['month-normal-100m', 'month-peak-500m', 'month-stress-8b', 'month-stress-10b'];
+        $profiles = match ($profile) {
+            'week' => ['week', 'month-normal', ...$loads],
+            'month-normal' => ['month-normal', ...$loads],
+            default => [$profile],
+        };
+
         $ownNetMovements = DB::table('idempotency_records as idem')
             ->join('work_items as work_item', 'work_item.note_id', '=', 'idem.result_note_id')
             ->join('work_item_store_stock_lines as stock_line', 'stock_line.work_item_id', '=', 'work_item.id')
@@ -63,7 +68,11 @@ final class CreateOnlyTransactionSeedContext
             })
             ->where('idem.operation', 'create_transaction_workspace')
             ->where('idem.status', 'succeeded')
-            ->where('idem.idempotency_key', 'like', CreateOnlyTransactionSeedIdentity::prefix($profile).'-%')
+            ->where(static function ($query) use ($profiles): void {
+                foreach ($profiles as $step) {
+                    $query->orWhere('idem.idempotency_key', 'like', CreateOnlyTransactionSeedIdentity::prefix($step).'-%');
+                }
+            })
             ->groupBy('stock_line.product_id')
             ->select('stock_line.product_id')
             ->selectRaw('COALESCE(SUM(movement.qty_delta), 0) as own_net_qty_delta');
@@ -78,7 +87,15 @@ final class CreateOnlyTransactionSeedContext
             })
             ->whereNull('products.deleted_at')
             ->where('products.harga_jual', '>', 0)
-            ->where('product_inventory_costing.avg_cost_rupiah', '>', 0)
+            ->where(static function ($query): void {
+                // Depleting the last unit also clears the average cost. Include
+                // it only when this run can prove it consumed the stock.
+                $query->where('product_inventory_costing.avg_cost_rupiah', '>', 0)
+                    ->orWhere(static function ($depleted): void {
+                        $depleted->where('product_inventory.qty_on_hand', 0)
+                            ->where('own_seed_movement.own_net_qty_delta', '<', 0);
+                    });
+            })
             ->whereRaw($availableSql.' >= ?', [$minimumAvailableQuantity]);
 
         if ($quantityDesc) {

@@ -29,7 +29,7 @@ final class DefaultProductSeeder extends Seeder
 
     public function run(CreateProductHandler $products, ProductChangeContext $context): void
     {
-        $context->set(DefaultSeedActor::adminId(), 'admin', 'seed_default', 'default six-month seed');
+        $actorId = DefaultSeedActor::adminId();
 
         try {
             foreach (self::PARTS as $partIndex => $part) {
@@ -41,6 +41,7 @@ final class DefaultProductSeeder extends Seeder
                             continue;
                         }
 
+                        $context->set($actorId, 'admin', 'seed_default', 'Pembuatan produk contoh');
                         SeedResultGuard::data($products->handle(
                             $code,
                             sprintf('%s %s Varian %d', $part, $brand, $variantIndex + 1),

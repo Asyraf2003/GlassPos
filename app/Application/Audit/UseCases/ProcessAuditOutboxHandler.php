@@ -21,11 +21,11 @@ final class ProcessAuditOutboxHandler
         private readonly TransactionManagerPort $transactions,
     ) {}
 
-    public function handle(int $limit, bool $retryFailed, int $maxAttempts): array
+    public function handle(int $limit, bool $retryFailed, int $maxAttempts, ?string $sourceChannel = null): array
     {
         $summary = ['processed' => 0, 'failed' => 0, 'skipped' => 0];
 
-        foreach ($this->outbox->eligible($limit, $retryFailed, $maxAttempts, $this->clock->now()) as $row) {
+        foreach ($this->outbox->eligible($limit, $retryFailed, $maxAttempts, $this->clock->now(), $sourceChannel) as $row) {
             try {
                 $result = $this->processRow($row);
             } catch (Throwable $e) {

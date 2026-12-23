@@ -915,9 +915,15 @@ edge('H02', async (s) => {
     await link.click();
     await checkSwap(page);
     await audit();
-    await page.getByRole('link', { name: 'Buka nota' }).first().click();
-    await page.locator('[data-payment-aggregate=net_paid]').waitFor();
-    assert.equal(new URL(page.url()).searchParams.has('version'), false);
+    const paid = page.getByRole('row').filter({ hasText: 'payment allocated' });
+    for (const version of [1, 3]) {
+        const payment = paid.filter({ hasText: 'Nota v' + version });
+        assert.match(await payment.innerText(), /kasir/);
+        await payment.getByRole('link', { name: 'Nota v' + version }).click();
+        await page.locator('#nota-v' + version + '[open] .note-detail-version-lines').waitFor();
+        assert.equal(new URL(page.url()).hash, '#nota-v' + version);
+        await audit();
+    }
     assert.equal(sql('SELECT COUNT(*) FROM note_revisions'), '3');
     s.stock('lampu', 19);
     s.stock('kampas', 19);

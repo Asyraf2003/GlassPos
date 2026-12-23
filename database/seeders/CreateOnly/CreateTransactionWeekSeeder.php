@@ -35,7 +35,7 @@ final class CreateTransactionWeekSeeder extends CreateOnlySeeder
 
         foreach ($payloads as $payload) {
             $before = (int) DB::table('notes')->count();
-            $result = $handler->handle($payload);
+            $result = $handler->handle($payload, sourceChannel: 'seed');
 
             if ($result->isFailure()) {
                 throw new RuntimeException(

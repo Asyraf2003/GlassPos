@@ -66,7 +66,9 @@ final class RecordAndAllocateNotePaymentHandler
                     $amountReceivedRupiah,
                 );
 
-                $this->audit->record('payment_allocated', $this->auditPayloads->build(
+                $this->audit->record('payment_allocated', [
+                    'actor_id' => $idempotencyPayload['_actor_id'] ?? null,
+                ] + $this->auditPayloads->build(
                     $recorded,
                     $noteId,
                     $amountRupiah,

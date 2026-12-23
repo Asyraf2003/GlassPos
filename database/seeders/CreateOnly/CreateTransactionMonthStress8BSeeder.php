@@ -36,7 +36,7 @@ final class CreateTransactionMonthStress8BSeeder extends CreateOnlySeeder
 
         foreach ($payloads as $payload) {
             $before = (int) DB::table('notes')->count();
-            $result = $handler->handle($payload);
+            $result = $handler->handle($payload, sourceChannel: 'seed');
 
             if ($result->isFailure()) {
                 throw new RuntimeException('Create transaction month-stress 8B seed failed: '.($result->message() ?? 'unknown failure'));

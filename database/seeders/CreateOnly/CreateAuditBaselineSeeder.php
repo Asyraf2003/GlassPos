@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders\CreateOnly;
 
+use App\Application\Audit\UseCases\ProcessAuditOutboxHandler;
 use Database\Seeders\CreateOnly\Support\CreateOnlySeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -14,7 +15,7 @@ final class CreateAuditBaselineSeeder extends CreateOnlySeeder
     private const CORRELATION_ID = 'seed-create-only-audit-baseline-v1';
     private const REASON = 'Create-only seed audit baseline';
 
-    public function run(): void
+    public function run(ProcessAuditOutboxHandler $outbox): void
     {
         parent::assertLocalOrTesting();
 
@@ -29,6 +30,14 @@ final class CreateAuditBaselineSeeder extends CreateOnlySeeder
             $this->seedEmployeeVersions();
             $this->seedSupplierInvoiceVersions();
         });
+
+        // Service catalog entries created by the transaction flow use the durable outbox.
+        do {
+            $batch = $outbox->handle(500, false, 3, sourceChannel: 'seed');
+            if ($batch['failed'] > 0) {
+                throw new RuntimeException('Create-only seed audit outbox materialization failed.');
+            }
+        } while ($batch['processed'] === 500);
 
         $this->command?->info('Create-only audit baseline seeded.');
     }
@@ -92,6 +101,9 @@ final class CreateAuditBaselineSeeder extends CreateOnlySeeder
             ->chunk(200, function ($rows) use ($spec): void {
                 foreach ($rows as $row) {
                     $payload = (array) $row;
+                    if ($spec['table'] === 'users') {
+                        unset($payload['password'], $payload['remember_token']);
+                    }
                     $aggregateId = (string) ($payload[$spec['id_column']] ?? '');
 
                     if ($aggregateId === '') {

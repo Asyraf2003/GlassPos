@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 final class DatabaseAuditOutboxProcessorAdapter implements AuditOutboxProcessorPort
 {
-    public function eligible(int $limit, bool $retryFailed, int $maxAttempts, DateTimeImmutable $now): array
+    public function eligible(int $limit, bool $retryFailed, int $maxAttempts, DateTimeImmutable $now, ?string $sourceChannel = null): array
     {
         return DB::table('audit_outbox')
             ->where(static function ($query) use ($retryFailed): void {
@@ -21,6 +21,7 @@ final class DatabaseAuditOutboxProcessorAdapter implements AuditOutboxProcessorP
                     $query->orWhere('status', AuditOutboxStatus::FAILED);
                 }
             })
+            ->when($sourceChannel !== null, static fn ($query) => $query->where('source_channel', $sourceChannel))
             ->where('attempts', '<', max(1, $maxAttempts))
             ->where(static function ($query) use ($now): void {
                 $query->whereNull('available_at')->orWhere('available_at', '<=', $now);

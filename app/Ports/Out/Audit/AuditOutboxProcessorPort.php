@@ -9,7 +9,7 @@ use DateTimeImmutable;
 interface AuditOutboxProcessorPort
 {
     /** @return list<object> */
-    public function eligible(int $limit, bool $retryFailed, int $maxAttempts, DateTimeImmutable $now): array;
+    public function eligible(int $limit, bool $retryFailed, int $maxAttempts, DateTimeImmutable $now, ?string $sourceChannel = null): array;
 
     public function claim(string $rowId, string $status, DateTimeImmutable $now): ?object;
 

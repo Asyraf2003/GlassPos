@@ -11,7 +11,7 @@ final class ServiceCatalogFromWorkItemSync
 {
     public function __construct(private readonly CreateServiceCatalogItemHandler $serviceCatalog) {}
 
-    public function sync(WorkItem $workItem): void
+    public function sync(WorkItem $workItem, ?string $actorId = null, string $sourceChannel = 'transaction_workspace'): void
     {
         $service = $workItem->serviceDetail();
 
@@ -22,8 +22,8 @@ final class ServiceCatalogFromWorkItemSync
         $this->serviceCatalog->handle(
             $service->serviceName(),
             $service->totalPriceRupiah()->amount(),
-            null,
-            'transaction_workspace',
+            $actorId,
+            $sourceChannel,
         );
     }
 }
