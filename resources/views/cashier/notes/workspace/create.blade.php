@@ -11,8 +11,8 @@
 
 @section('content')
 <section class="section">
-    @if ($errors->has('workspace'))
-        <div class="alert alert-danger">{{ $errors->first('workspace') }}</div>
+    @if ($errors->any())
+        <div class="alert alert-danger" role="alert" data-workspace-error>{{ $errors->first() }}</div>
     @endif
 
     <div
@@ -38,6 +38,9 @@
         @endif
 
         @if (($workspaceMode ?? 'create') === 'edit')
+            @if (!empty($exchange))
+                <p>Ganti barang yang kembali dengan pilihan pelanggan. Periksa stok dan selisih uang sebelum menyimpan.</p>
+            @endif
             <p class="small text-muted">
                 <a href="{{ request()->url() }}?fresh=1">Muat revisi terbaru</a>
                 untuk mulai ulang editor dari nota terkini. Perubahan yang belum disimpan tidak ikut dimuat.
@@ -91,7 +94,7 @@
             'presentationMode' => $presentationMode ?? (($workspaceMode ?? 'create') === 'edit' ? 'detail' : 'simple'),
             'deviceClass' => $deviceClass ?? 'desktop',
             'noteId' => $noteId ?? null,
-            'draftLoadEndpoint' => $draftLoadEndpoint ?? route('cashier.notes.workspace.draft.show'),
+            'draftLoadEndpoint' => (!empty($exchange) || request()->boolean('fresh')) ? '' : ($draftLoadEndpoint ?? route('cashier.notes.workspace.draft.show')),
             'draftSaveEndpoint' => $draftSaveEndpoint ?? route('cashier.notes.workspace.draft.save'),
             'csrfToken' => csrf_token(),
             'hasOldInput' => $hasOldInput ?? !empty(session()->getOldInput()),

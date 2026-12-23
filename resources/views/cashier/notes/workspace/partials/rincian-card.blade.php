@@ -7,7 +7,7 @@
         @foreach ($itemTypeOptions as $option)
             <button
                 type="button"
-                class="workspace-type-choice"
+                class="workspace-type-choice" disabled
                 data-add-item-type="{{ $option['type'] }}"
             >
                 <span>{{ $option['label'] }}</span>

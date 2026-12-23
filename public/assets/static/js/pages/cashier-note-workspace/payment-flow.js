@@ -416,6 +416,8 @@
       return baseInvalid;
     }
 
+    if (choice === "partial" && backendSettlementContext()?.netPaid > 0) return true;
+
     if (["full", "partial"].includes(choice)) {
       return baseInvalid || effectivePaymentTotal(total) <= 0;
     }
@@ -767,6 +769,7 @@
   };
 
   const reopenModalIfNeeded = () => {
+    if (document.querySelector("[data-workspace-error]")) return;
     const workspaceMode = String(NS.config?.workspaceMode || "create");
     if (workspaceMode === "edit") {
       return;
@@ -821,7 +824,7 @@
 
     const total = grandTotal();
     const payable = effectivePaymentTotal(total);
-    const paidAt = byId("note_transaction_date")?.value || "";
+    const paidAt = byId("inline_payment_paid_at_display")?.value || byId("note_transaction_date")?.value || "";
 
     if (action === "skip") {
       applyMode("skip");

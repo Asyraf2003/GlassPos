@@ -343,6 +343,22 @@
     set('input[name$="[product_lines][0][unit_price_rupiah]"]', item?.product_lines?.[0]?.unit_price_rupiah || "");
 
     if (type === "product") {
+      const original = item?.product_lines?.[0];
+      if (original?.price_basis === "revision_snapshot") {
+        const qty = row.querySelector("[data-qty-input]");
+        const limit = digits(original.qty);
+        qty?.addEventListener("input", () => {
+          const extra = digits(qty.value) - limit;
+          if (extra <= 0 || row.querySelector("[data-price-basis]")?.value !== "revision_snapshot") return;
+          qty.value = String(limit);
+          // Additional units use today's price. Keep the historical line unchanged.
+          const fresh = NS.addRow("product", original.catalog_price_rupiah ? {
+            selected_label: item.selected_label,
+            product_lines: [{product_id: original.product_id, qty: extra, unit_price_rupiah: original.catalog_price_rupiah, price_basis: "current_catalog"}],
+          } : {});
+          if (original.catalog_price_rupiah) fresh?.querySelector("[data-qty-input]")?.focus();
+        });
+      }
       NS.updateStockText(row, item?.available_stock || 0);
       NS.restoreSelectedProduct?.(
         row,

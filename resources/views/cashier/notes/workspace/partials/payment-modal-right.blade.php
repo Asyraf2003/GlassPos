@@ -18,14 +18,16 @@
                 Transfer mencatat nominal itu; tunai membuka kalkulator kembalian.
             </div>
 
-            <button
-                type="button"
-                class="btn btn-outline-secondary text-start"
-                id="workspace-payment-choice-partial"
-                data-payment-choice="partial"
-            >
-                Bayar Sebagian
-            </button>
+            @if (($workspacePaymentSettlement['net_paid_rupiah'] ?? 0) === 0)
+                <button
+                    type="button"
+                    class="btn btn-outline-secondary text-start"
+                    id="workspace-payment-choice-partial"
+                    data-payment-choice="partial"
+                >
+                    Bayar Sebagian
+                </button>
+            @endif
 
             <button
                 type="button"

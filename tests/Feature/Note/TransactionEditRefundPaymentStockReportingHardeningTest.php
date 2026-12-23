@@ -222,6 +222,10 @@ final class TransactionEditRefundPaymentStockReportingHardeningTest extends Test
 
     public function test_paid_store_stock_revision_downward_preserves_payment_creates_surplus_policy_and_reconciles_reports(): void
     {
+        $this->app->instance(
+            \App\Ports\Out\ClockPort::class,
+            new \Tests\Support\FixedHistoricalWorkspaceClock('2026-05-21 11:00:00'),
+        );
         $this->seedStoreStockProduct();
 
         $create = app(CreateTransactionWorkspaceHandler::class)->handle($this->createOverpaidStoreStockPayload());
@@ -946,40 +950,21 @@ final class TransactionEditRefundPaymentStockReportingHardeningTest extends Test
             50000,
         );
 
-        self::assertTrue($partial->isSuccess(), $partial->message());
-
-        $partialPaymentId = (string) DB::table('customer_payments')
-            ->where('paid_at', '2026-05-23')
-            ->where('amount_rupiah', 40000)
-            ->value('id');
-        self::assertNotSame('', $partialPaymentId);
-
-        $this->assertDatabaseHas('customer_payment_cash_details', [
-            'customer_payment_id' => $partialPaymentId,
-            'amount_paid_rupiah' => 40000,
-            'amount_received_rupiah' => 50000,
-            'change_rupiah' => 10000,
-        ]);
-        $this->assertDatabaseHas('payment_component_allocations', [
-            'customer_payment_id' => $partialPaymentId,
-            'note_id' => $noteId,
-            'work_item_id' => $newWorkItemId,
-            'component_type' => 'service_store_stock_part',
-            'component_ref_id' => $newStoreStockLineId,
-            'allocated_amount_rupiah' => 40000,
-        ]);
+        self::assertFalse($partial->isSuccess());
+        self::assertStringContainsString('Lunasi', $partial->message());
+        $this->assertDatabaseMissing('customer_payments', ['paid_at' => '2026-05-23']);
         $this->assertDatabaseHas('note_history_projection', [
             'note_id' => $noteId,
             'total_rupiah' => 150000,
-            'allocated_rupiah' => 90000,
+            'allocated_rupiah' => 50000,
             'refunded_rupiah' => 200000,
-            'net_paid_rupiah' => 90000,
-            'outstanding_rupiah' => 60000,
+            'net_paid_rupiah' => 50000,
+            'outstanding_rupiah' => 100000,
         ]);
 
         $settlement = app(RecordAndAllocateNotePaymentHandler::class)->handle(
             $noteId,
-            60000,
+            100000,
             '2026-05-24',
             [],
             'cash',
@@ -990,7 +975,7 @@ final class TransactionEditRefundPaymentStockReportingHardeningTest extends Test
 
         $settlementPaymentId = (string) DB::table('customer_payments')
             ->where('paid_at', '2026-05-24')
-            ->where('amount_rupiah', 60000)
+            ->where('amount_rupiah', 100000)
             ->value('id');
         self::assertNotSame('', $settlementPaymentId);
 
@@ -1013,9 +998,9 @@ final class TransactionEditRefundPaymentStockReportingHardeningTest extends Test
 
         $this->assertDatabaseHas('customer_payment_cash_details', [
             'customer_payment_id' => $settlementPaymentId,
-            'amount_paid_rupiah' => 60000,
+            'amount_paid_rupiah' => 100000,
             'amount_received_rupiah' => 100000,
-            'change_rupiah' => 40000,
+            'change_rupiah' => 0,
         ]);
         $this->assertDatabaseHas('payment_component_allocations', [
             'customer_payment_id' => $settlementPaymentId,
@@ -1023,7 +1008,7 @@ final class TransactionEditRefundPaymentStockReportingHardeningTest extends Test
             'work_item_id' => $newWorkItemId,
             'component_type' => 'service_store_stock_part',
             'component_ref_id' => $newStoreStockLineId,
-            'allocated_amount_rupiah' => 10000,
+            'allocated_amount_rupiah' => 50000,
         ]);
         $this->assertDatabaseHas('payment_component_allocations', [
             'customer_payment_id' => $settlementPaymentId,
@@ -1059,9 +1044,8 @@ final class TransactionEditRefundPaymentStockReportingHardeningTest extends Test
             'net_paid_rupiah' => 150000,
             'outstanding_rupiah' => 0,
         ]);
-        self::assertSame(3, DB::table('customer_payments')->whereIn('id', [
+        self::assertSame(2, DB::table('customer_payments')->whereIn('id', [
             $originalPaymentId,
-            $partialPaymentId,
             $settlementPaymentId,
         ])->count());
         self::assertSame(350000, (int) DB::table('customer_payments')->sum('amount_rupiah'));
@@ -1098,8 +1082,8 @@ final class TransactionEditRefundPaymentStockReportingHardeningTest extends Test
         self::assertNotNull($detail);
 
         $timeline = $detail['note']['payment_timeline'];
-        self::assertCount(3, $timeline);
-        self::assertSame([60000, 40000, 250000], array_column($timeline, 'payment_amount_rupiah'));
+        self::assertCount(2, $timeline);
+        self::assertSame([100000, 250000], array_column($timeline, 'payment_amount_rupiah'));
         self::assertSame(350000, array_sum(array_column($timeline, 'payment_amount_rupiah')));
         self::assertNotContains(
             $refundReason,

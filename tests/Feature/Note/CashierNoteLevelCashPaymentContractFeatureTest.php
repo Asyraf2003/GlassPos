@@ -112,15 +112,14 @@ final class CashierNoteLevelCashPaymentContractFeatureTest extends TestCase
         $this->assertDatabaseHas('notes', ['id' => 'note-cash-settlement', 'note_state' => 'open']);
     }
 
-    public function test_same_note_cash_chain_keeps_three_events_and_reconciles_each_component(): void
+    public function test_same_note_cash_chain_keeps_two_events_and_reconciles_each_component(): void
     {
         $user = $this->loginAsKasir();
         $noteId = 'note-cash-chain';
         $this->seedMixedFiveHundredThousandNote($noteId);
         $expected = [
             ['time' => '10:00:00', 'amount' => 149000, 'outstanding' => 351000],
-            ['time' => '12:00:00', 'amount' => 101000, 'outstanding' => 250000],
-            ['time' => '14:00:00', 'amount' => 250000, 'outstanding' => 0],
+            ['time' => '14:00:00', 'amount' => 351000, 'outstanding' => 0],
         ];
 
         foreach ($expected as $index => $event) {
@@ -145,7 +144,7 @@ final class CashierNoteLevelCashPaymentContractFeatureTest extends TestCase
             );
         }
 
-        self::assertSame(3, DB::table('customer_payments')->count());
+        self::assertSame(2, DB::table('customer_payments')->count());
         self::assertSame(500000, (int) DB::table('customer_payments')->sum('amount_rupiah'));
         self::assertSame(120000, $this->componentAllocated($noteId, PaymentComponentType::SERVICE_EXTERNAL_PURCHASE_PART));
         self::assertSame(180000, $this->componentAllocated($noteId, PaymentComponentType::PRODUCT_ONLY_WORK_ITEM));

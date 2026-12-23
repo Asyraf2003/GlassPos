@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Payment\Services;
 
 use App\Application\Note\Services\AutoCloseNoteWhenFullyPaid;
+use App\Application\Note\Services\NoteOutstandingPaymentAmountResolver;
 use App\Application\Payment\DTO\RecordedNotePayment;
 use App\Core\Payment\CustomerPayment\CustomerPayment;
 use App\Core\Payment\Policies\PaymentAllocationPolicy;
@@ -26,6 +27,7 @@ final class RecordAndAllocateNotePaymentOperation
         private readonly PaymentComponentAllocationWriterPort $allocationWriter,
         private readonly NoteReaderPort $notes,
         private readonly PaymentAllocationPolicy $policy,
+        private readonly NoteOutstandingPaymentAmountResolver $balance,
         private readonly ResolveNotePaymentTargetComponents $targetComponents,
         private readonly AllocatePaymentAcrossComponents $allocator,
         private readonly AutoCloseNoteWhenFullyPaid $autoClose,
@@ -71,6 +73,17 @@ final class RecordAndAllocateNotePaymentOperation
             Money::zero(),
             $note->totalRupiah(),
             $netAllocatedByNote,
+        );
+
+        // A revision may already have removed refunded components from current allocations.
+        $balance = $this->balance->resolveFull($note->id());
+        if ($balance->isFailure()) {
+            throw new DomainException($balance->message() ?? 'Nota tidak memiliki sisa tagihan.');
+        }
+        PaymentAllocationPolicy::assertSettlement(
+            $balance->data()['net_paid_rupiah'],
+            $balance->data()['outstanding_rupiah'],
+            $amountRupiah,
         );
 
         $components = $this->targetComponents->resolve($note, $selectedRowIds);

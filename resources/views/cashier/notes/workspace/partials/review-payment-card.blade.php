@@ -22,9 +22,11 @@
             <button type="button" class="btn btn-outline-primary" data-simple-payment-action="skip" disabled>
                 Simpan Nota
             </button>
-            <button type="button" class="btn btn-outline-primary" data-simple-payment-action="partial" disabled>
-                Bayar Sebagian
-            </button>
+            @if (($workspacePaymentSettlement['net_paid_rupiah'] ?? 0) === 0)
+                <button type="button" class="btn btn-outline-primary" data-simple-payment-action="partial" disabled>
+                    Bayar Sebagian
+                </button>
+            @endif
             <button type="button" class="btn btn-primary" data-simple-payment-action="full" disabled>
                 Bayar Penuh
             </button>

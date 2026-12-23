@@ -51,7 +51,7 @@ final class NoteDetailNotePayloadBuilder
             'can_edit_workspace' => ! $isCancelled,
             'can_show_workspace_panel' => $isOpen || $isClosed,
             'can_show_payment_form' => $canShowPayment,
-            'can_show_partial_payment_action' => $canShowPayment,
+            'can_show_partial_payment_action' => $canShowPayment && $netPaid === 0,
             'can_show_settle_payment_action' => $canShowPayment && $outstanding > 0,
             'payment_status_label' => $statusLabel,
             'can_show_refund_form' => $refundRows !== [],

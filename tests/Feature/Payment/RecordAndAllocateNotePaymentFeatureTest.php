@@ -93,7 +93,7 @@ final class RecordAndAllocateNotePaymentFeatureTest extends TestCase
         $this->seedComponentAllocation('alloc-old-2', 'payment-old', 'note-1', 'wi-2', 'service_store_stock_part', 'sto-2', 3000, 3000, 2);
         $this->seedComponentAllocation('alloc-old-3', 'payment-old', 'note-1', 'wi-3', 'service_external_purchase_part', 'ext-1', 2000, 2000, 3);
 
-        $result = app(RecordAndAllocateNotePaymentHandler::class)->handle('note-1', 4000, '2026-04-02');
+        $result = app(RecordAndAllocateNotePaymentHandler::class)->handle('note-1', 14000, '2026-04-02');
 
         $this->assertTrue($result->isSuccess());
 
@@ -106,7 +106,7 @@ final class RecordAndAllocateNotePaymentFeatureTest extends TestCase
             'note_id' => 'note-1',
             'component_type' => 'service_fee',
             'component_ref_id' => 'wi-2',
-            'allocated_amount_rupiah' => 4000,
+            'allocated_amount_rupiah' => 5000,
         ]);
     }
 

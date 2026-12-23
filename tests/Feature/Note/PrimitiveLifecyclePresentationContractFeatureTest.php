@@ -28,14 +28,14 @@ final class PrimitiveLifecyclePresentationContractFeatureTest extends TestCase
         $this->loginAsKasir();
         $create = $this->primitiveWorkspace($this->primitiveItems(), 'presentation-create');
         $create['inline_payment'] = ['decision' => 'pay_partial', 'payment_method' => 'cash', 'paid_at' => '2026-09-15',
-            'amount_paid_rupiah' => 73129, 'amount_received_rupiah' => 100003];
+            'amount_paid_rupiah' => 162586, 'amount_received_rupiah' => 200003];
         $this->post(route('notes.workspace.store'), $create)->assertSessionHasNoErrors();
         $id = (string) DB::table('notes')->value('id');
         $payment = route('cashier.notes.payments.store', ['noteId' => $id]);
         $show = route('cashier.notes.show', ['noteId' => $id]);
         $edit = route('cashier.notes.workspace.edit', ['noteId' => $id]);
         $this->advancePrimitiveTime();
-        $this->post($payment, $this->primitivePayment('presentation-dp2', 89457, 'transfer'))->assertSessionHasNoErrors();
+        $this->post($payment, $this->primitivePayment('presentation-dp2', 89457, 'transfer'))->assertSessionHasErrors('payment');
         $this->advancePrimitiveTime();
         $revision = $this->primitiveWorkspace($this->primitiveItems(81258), 'presentation-upward');
         $revision['base_revision_id'] = $this->revisionBaseForTest($id);
@@ -61,9 +61,9 @@ final class PrimitiveLifecyclePresentationContractFeatureTest extends TestCase
         self::assertSame($before, $this->readEvidence(), 'Rejected payment and validation display must not mutate lifecycle');
         $this->get($show)->assertOk();
         $this->advancePrimitiveTime();
-        $this->post($payment, $this->primitivePayment('presentation-dp3', 112903, 'cash', 120011))->assertSessionHasNoErrors();
+        $this->post($payment, $this->primitivePayment('presentation-dp3', 112903, 'cash', 120011))->assertSessionHasErrors('payment');
         $this->advancePrimitiveTime();
-        $this->post($payment, $this->primitivePayment('presentation-final', 137983, 'cash', 150007))->assertSessionHasNoErrors();
+        $this->post($payment, $this->primitivePayment('presentation-final', 250886, 'cash', 260007))->assertSessionHasNoErrors();
         $before = $this->readEvidence();
         $closedResponse = $this->get($show)->assertOk()->assertSee('Lunas');
         $this->exportBrowserPage('a5-detail', $closedResponse->getContent(), $show);
@@ -73,14 +73,15 @@ final class PrimitiveLifecyclePresentationContractFeatureTest extends TestCase
         self::assertFalse($closed['can_show_settle_payment_action']);
         self::assertTrue($closed['can_edit_workspace']);
         $events = array_reverse($closed['payment_timeline']);
-        self::assertSame([73129, 89457, 112903, 137983], array_column($events, 'payment_amount_rupiah'));
-        self::assertSame([100003, null, 120011, 150007], array_column($events, 'amount_received_rupiah'));
-        self::assertSame([26874, null, 7108, 12024], array_column($events, 'change_rupiah'));
+        self::assertSame([162586, 250886], array_column($events, 'payment_amount_rupiah'));
+        self::assertSame([200003, 260007], array_column($events, 'amount_received_rupiah'));
+        self::assertSame([37417, 9121], array_column($events, 'change_rupiah'));
         self::assertSame($before, $this->readEvidence());
         $paidEditor = $this->get($edit)->assertOk();
         $this->exportBrowserPage('a5-editor', $paidEditor->getContent(), $edit);
         $revision['base_revision_id'] = $this->revisionBaseForTest($id);
         $revision['idempotency_key'] = 'presentation-closed-edit';
+        Carbon::setTestNow('2026-09-16 09:00:00');
         $revision['expected_net_paid_rupiah'] = 162586;
         $revision['expected_total_rupiah'] = 354230;
         $revision['items'][0]['product_lines'] = [['product_id' => 'primitive-r', 'qty' => 3, 'unit_price_rupiah' => 33571]];
@@ -96,6 +97,7 @@ final class PrimitiveLifecyclePresentationContractFeatureTest extends TestCase
         $this->assertDatabaseHas('product_inventory', ['product_id' => 'primitive-r', 'qty_on_hand' => 16]);
         $this->assertDatabaseHas('product_inventory', ['product_id' => 'primitive-q', 'qty_on_hand' => 21]);
         $this->assertDatabaseCount('note_revision_surplus_refund_payments', 1);
+        $this->assertDatabaseHas('note_revision_surplus_refund_payments', ['effective_date' => '2026-09-16', 'amount_rupiah' => 59242]);
         self::assertSame(['kasir', 'kasir'], DB::table('audit_events')->where('source_channel', 'note_revision_auto_surplus_refund')->pluck('actor_role')->all());
         $detail = $this->get($show)->assertOk()->assertSee('Pengembalian revisi')->assertSee('59.242');
         $this->exportBrowserPage('a6-detail', $detail->getContent(), $show);
@@ -138,9 +140,9 @@ final class PrimitiveLifecyclePresentationContractFeatureTest extends TestCase
         $payment = route('cashier.notes.payments.store', ['noteId' => $id]);
         $show = route('cashier.notes.show', ['noteId' => $id]);
         $this->advancePrimitiveTime();
-        $this->post($payment, $this->primitivePayment('presentation-b-dp2', 89457, 'transfer'))->assertSessionHasNoErrors();
+        $this->post($payment, $this->primitivePayment('presentation-b-dp2', 89457, 'transfer'))->assertSessionHasErrors('payment');
         $this->advancePrimitiveTime();
-        $this->post($payment, $this->primitivePayment('presentation-b-full', 233347, 'cash', 250009))->assertSessionHasNoErrors();
+        $this->post($payment, $this->primitivePayment('presentation-b-full', 322804, 'cash', 350009))->assertSessionHasNoErrors();
         $oldProduct = (string) DB::table('work_items')->where('transaction_type', 'store_stock_sale_only')->value('id');
         $this->post(route('cashier.notes.refunds.store', ['noteId' => $id]), [
             'selected_row_ids' => [$oldProduct], 'stock_returns' => [$oldProduct => true], 'refunded_at' => '2026-09-15', 'reason' => 'Presentation source refund', 'idempotency_key' => 'presentation-b-refund',
@@ -151,7 +153,7 @@ final class PrimitiveLifecyclePresentationContractFeatureTest extends TestCase
         $b4 = $b4Response->viewData('note');
         self::assertSame(395933, $b4['grand_total_rupiah'], 'Immutable revision snapshot remains explicitly named');
         self::assertSame([253394, 253394, 0], [$b4['current_total_rupiah'], $b4['net_paid_rupiah'], $b4['outstanding_rupiah']]);
-        self::assertEqualsCanonicalizing([20002, 89457, 33080], array_column($b4['refund_timeline'], 'amount_rupiah'));
+        self::assertEqualsCanonicalizing([20002, 122537], array_column($b4['refund_timeline'], 'amount_rupiah'));
         self::assertSame($before, $this->readEvidence());
         $this->loginAsAuthorizedAdmin();
         $down = $this->primitiveWorkspace(array_slice($this->primitiveItems(51983), 1), 'presentation-b-down');

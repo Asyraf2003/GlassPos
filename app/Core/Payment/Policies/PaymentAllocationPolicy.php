@@ -9,6 +9,13 @@ use App\Core\Shared\ValueObjects\Money;
 
 final class PaymentAllocationPolicy
 {
+    public static function assertSettlement(int $alreadyPaid, int $outstanding, int $amount): void
+    {
+        if ($alreadyPaid > 0 && $amount < $outstanding) {
+            throw new DomainException('Nota sudah menerima DP. Lunasi seluruh sisa tagihan.');
+        }
+    }
+
     public function assertAllocatable(
         Money $allocationAmountRupiah,
         Money $paymentAmountRupiah,

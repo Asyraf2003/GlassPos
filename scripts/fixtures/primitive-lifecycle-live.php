@@ -29,11 +29,10 @@ final class PrimitiveLifecycleLiveFixture extends TestCase
         $create = $this->primitiveWorkspace($this->primitiveItems(), 'slice12-live-create');
         // Keep this browser fixture inside the real server cashier date window.
         $create['note']['transaction_date'] = (new DateTimeImmutable('now', new DateTimeZone(config('app.timezone'))))->format('Y-m-d');
-        $create['inline_payment'] = ['decision' => 'pay_partial', 'payment_method' => 'cash', 'paid_at' => $create['note']['transaction_date'], 'amount_paid_rupiah' => 73129, 'amount_received_rupiah' => 100003];
+        $create['inline_payment'] = ['decision' => 'pay_partial', 'payment_method' => 'cash', 'paid_at' => $create['note']['transaction_date'], 'amount_paid_rupiah' => 162586, 'amount_received_rupiah' => 200003];
         $this->post(route('notes.workspace.store'), $create)->assertSessionHasNoErrors();
         $id = (string) DB::table('notes')->value('id');
         $pay = route('cashier.notes.payments.store', ['noteId' => $id]);
-        $this->post($pay, $this->primitivePayment('slice12-live-transfer', 89457, 'transfer'))->assertSessionHasNoErrors();
         $revision = array_replace($this->primitiveWorkspace($this->primitiveItems(81258), 'slice12-live-revision'), ['base_revision_id' => $this->revisionBaseForTest($id)]);
         $revision['note']['transaction_date'] = $create['note']['transaction_date'];
         $this->patch(route('cashier.notes.workspace.update', ['noteId' => $id]), $revision)->assertSessionHasNoErrors();

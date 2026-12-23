@@ -6,6 +6,7 @@ namespace App\Adapters\In\Http\Controllers\Admin\ServiceProductTemplate;
 
 use App\Adapters\In\Http\Controllers\Admin\ServiceProductTemplate\Concerns\ValidatesServiceProductTemplateForm;
 use App\Adapters\Out\ServiceProductTemplate\DatabaseServiceProductTemplateAdminLineInput;
+use App\Adapters\Out\ServiceProductTemplate\DatabaseServiceProductTemplateAdminLineRows;
 use App\Adapters\Out\ServiceProductTemplate\DatabaseServiceProductTemplateLineWriter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,7 @@ final class UpdateServiceProductTemplateController extends Controller
 
     public function __construct(
         private readonly DatabaseServiceProductTemplateAdminLineInput $lineInput,
+        private readonly DatabaseServiceProductTemplateAdminLineRows $existingLines,
         private readonly DatabaseServiceProductTemplateLineWriter $lineWriter,
     ) {}
 
@@ -34,7 +36,13 @@ final class UpdateServiceProductTemplateController extends Controller
         }
 
         $data = $this->validated($request);
-        $lines = $this->lineInput->fromData($data);
+        // Older clients omit quantities. Preserve the saved quantity by product ID.
+        $quantities = array_column(
+            $this->existingLines->forTemplate($templateId, (string) $template->product_id),
+            'qty',
+            'product_id',
+        );
+        $lines = $this->lineInput->fromData($data, $quantities);
         $serviceCatalogItemId = (string) $data['service_catalog_item_id'];
 
         if (

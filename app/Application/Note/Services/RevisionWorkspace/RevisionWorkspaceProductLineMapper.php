@@ -25,13 +25,15 @@ final class RevisionWorkspaceProductLineMapper
         $unitPrice = (int) ($storeLine['selling_price_rupiah'] ?? ($lineTotal > 0 ? intdiv($lineTotal, $qty) : 0));
 
         $productId = (string) ($storeLine['product_id'] ?? '');
-        $selectedLabel = $this->selectedLabel($storeLine, $productId);
+        $product = $productId !== '' ? $this->products->getById($productId) : null;
+        $selectedLabel = $this->selectedLabel($storeLine, $product?->namaBarang() ?? '');
 
         return [
             'product_id' => $productId,
             'qty' => $qty,
             'unit_price_rupiah' => $unitPrice,
             'price_basis' => 'revision_snapshot',
+            'catalog_price_rupiah' => $product?->hargaJual()->amount(),
             'selected_label' => $selectedLabel,
         ];
     }
@@ -71,7 +73,7 @@ final class RevisionWorkspaceProductLineMapper
     /**
      * @param array<string, mixed> $storeLine
      */
-    private function selectedLabel(array $storeLine, string $productId): string
+    private function selectedLabel(array $storeLine, string $fallback): string
     {
         foreach (['product_name_snapshot', 'product_nama_barang_snapshot'] as $snapshotKey) {
             $snapshotName = trim((string) ($storeLine[$snapshotKey] ?? ''));
@@ -81,10 +83,6 @@ final class RevisionWorkspaceProductLineMapper
             }
         }
 
-        if ($productId === '') {
-            return '';
-        }
-
-        return $this->products->getById($productId)?->namaBarang() ?? '';
+        return $fallback;
     }
 }

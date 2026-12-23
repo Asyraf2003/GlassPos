@@ -139,6 +139,7 @@
                                             class="form-control @error('harga_jual') is-invalid @enderror"
                                             placeholder="Contoh: 15.000"
                                             inputmode="numeric"
+                                            readonly
                                             data-money-display
                                             required
                                         >
@@ -221,6 +222,7 @@
     <script src="{{ asset('assets/static/js/shared/admin-money-input.js') }}?v={{ config('app.asset_version') }}"></script>
     <script src="{{ asset('assets/static/js/pages/admin-product-master-form.js') }}?v={{ config('app.asset_version') }}"></script>
     <script>
-        window.AdminMoneyInput?.bindBySelector(document);
+        window.AdminMoneyInput.bindBySelector(document);
+        document.getElementById('harga_jual_display').readOnly = false;
     </script>
 @endpush

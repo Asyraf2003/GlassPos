@@ -41,6 +41,7 @@ final class RevisionWorkspaceProductOnlyMapper
                 'qty' => $productLine['qty'],
                 'unit_price_rupiah' => $productLine['unit_price_rupiah'],
                 'price_basis' => $productLine['price_basis'],
+                'catalog_price_rupiah' => $productLine['catalog_price_rupiah'],
             ]],
             'external_purchase_lines' => [],
         ];

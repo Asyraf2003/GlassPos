@@ -24,6 +24,8 @@ trait ValidatesServiceProductTemplateForm
                 'string',
                 Rule::exists('service_catalog_items', 'id')->where('is_active', true),
             ],
+            'quantities' => ['sometimes', 'array', 'max:3'],
+            'quantities.*' => ['required', 'integer', 'min:1', 'max:2147483647'],
             'product_lines' => ['nullable', 'array', 'max:3'],
             'product_lines.*.product_id' => [
                 'nullable',

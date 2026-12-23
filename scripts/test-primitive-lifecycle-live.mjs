@@ -59,11 +59,11 @@ try {
   await navigate(fixture.show);
   assert.equal(await evaluate(`document.body.innerText.includes('250.886')`), true);
   const receipts = [];
-  for (const [paid, tender, count, debt] of [[112903, 120011, 3, 137983], [137983, 150007, 4, 0]]) {
-    await evaluate(`document.querySelector('[data-payment-intent="pay"]').click()`);
+  for (const [paid, tender, count, debt] of [[250886, 260007, 2, 0]]) {
+    await evaluate(`document.querySelector('[data-payment-intent="settle"]').click()`);
     await until(() => evaluate(`document.querySelector('#note-payment-modal').classList.contains('show')`), 'modal');
     await sleep(400);
-    await evaluate(`(() => {const p=document.querySelector('#detail_payment_amount_paid_display');p.value='${paid}';p.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#detail-payment-open-cash').click();const t=document.querySelector('#inline_payment_amount_received_display');t.value='${tender}';t.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+    await evaluate(`(() => {document.querySelector('#detail-payment-open-cash').click();const t=document.querySelector('#inline_payment_amount_received_display');t.value='${tender}';t.dispatchEvent(new Event('input',{bubbles:true}));})()`);
     assert.equal(await evaluate(`document.querySelector('#detail-payment-submit-cash').disabled`), false);
     const postCount = posts.length;
     await evaluate(`document.querySelector('#detail-payment-submit-cash').click()`);
@@ -83,9 +83,9 @@ try {
     assert.equal(db('SELECT id,amount_rupiah FROM customer_payments ORDER BY id'), before);
     await navigate(fixture.show);
   }
-  assert.equal(await evaluate(`!!document.querySelector('[data-payment-intent="pay"]')`), false);
+  assert.equal(await evaluate(`!!document.querySelector('[data-payment-intent="settle"]')`), false);
   assert.equal(db('SELECT SUM(amount_rupiah) FROM customer_payments'), '413472');
-  assert.equal(db('SELECT GROUP_CONCAT(change_rupiah ORDER BY amount_paid_rupiah) FROM customer_payment_cash_details'), '26874,7108,12024');
+  assert.equal(db('SELECT GROUP_CONCAT(change_rupiah ORDER BY amount_paid_rupiah) FROM customer_payment_cash_details'), '37417,9121');
   const screenshot = await call('Page.captureScreenshot', {format: 'png'});
   writeFileSync(join(dir, 'live-a5.png'), Buffer.from(screenshot.data, 'base64'));
   const productRow = db("SELECT work_item_id FROM work_item_store_stock_lines WHERE product_id='primitive-p' LIMIT 1");

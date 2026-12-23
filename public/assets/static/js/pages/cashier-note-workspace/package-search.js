@@ -37,9 +37,6 @@
   };
 
   const packageTotal = (item) => {
-    const configured = digits(item?.service_product_template?.default_package_total_rupiah);
-    if (configured > 0) return configured;
-
     const service = digits(item?.service?.price_rupiah);
     const products = (item?.product_lines || []).reduce(
       (sum, line) => sum + digits(line?.qty) * digits(line?.unit_price_rupiah),
@@ -76,6 +73,10 @@
       "[data-package-description]",
       `Rp${format(item?.service?.price_rupiah ?? item?.service_product_template?.default_service_price_rupiah)}`
     );
+    const advertised = digits(item?.service_product_template?.default_package_total_rupiah);
+    if (advertised && advertised !== packageTotal(item)) {
+      setText(row, "[data-package-description]", "Harga komponen berubah. Periksa total paket sebelum membayar.");
+    }
     setText(row, "[data-package-stock-text]", item?.stock_label || "Stok mengikuti validasi server");
     renderPackageProducts(row, productLines);
     setText(row, "[data-package-total]", `Total Paket Rp${format(packageTotal(item))}`);
@@ -316,6 +317,7 @@
     const productLines = Array.isArray(item?.product_lines) ? item.product_lines.slice(0, 3) : [];
     if (!productLines.some((line) => String(line?.product_id || "").trim() !== "")) return;
 
+    row.dataset.serviceProductTemplateApplied = "1";
     row.dataset.selectedPackageLabel = String(item?.selected_label || item?.service?.name || "Paket servis");
     showPackageSelected(
       row,

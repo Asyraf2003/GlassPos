@@ -443,7 +443,7 @@ final class CashierNoteRefundHistoryPresentationFeatureTest extends TestCase
                 self::assertSame(200000, $note['net_paid_rupiah'], $device);
                 self::assertSame(50000, $note['outstanding_rupiah'], $device);
                 self::assertTrue($note['can_show_payment_form'], $device);
-                self::assertTrue($note['can_show_partial_payment_action'], $device);
+                self::assertFalse($note['can_show_partial_payment_action'], $device);
                 self::assertTrue($note['can_show_settle_payment_action'], $device);
                 self::assertTrue($note['can_edit_workspace'], $device);
                 self::assertFalse($note['can_show_refund_form'], $device);
@@ -454,7 +454,7 @@ final class CashierNoteRefundHistoryPresentationFeatureTest extends TestCase
                     ->assertSee('Refund historis sebelum revision UI')
                     ->assertSee('Servis Revision Baru')
                     ->assertSee('50.000', false)
-                    ->assertSee('Bayar Sebagian')
+                    ->assertDontSee('data-payment-intent="pay"', false)
                     ->assertSee('Lunasi')
                     ->assertSee('Edit Nota')
                     ->assertDontSee('id="note-refund-open-button"', false);

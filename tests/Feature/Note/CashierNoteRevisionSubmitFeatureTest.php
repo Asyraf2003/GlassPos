@@ -82,7 +82,7 @@ final class CashierNoteRevisionSubmitFeatureTest extends TestCase
         ]);
     }
 
-    public function test_workspace_update_route_records_manual_dp_after_revised_total_and_keeps_existing_payment(): void
+    public function test_workspace_update_route_rejects_second_dp_after_revised_total_and_keeps_existing_payment(): void
     {
         $user = $this->seedKasir();
         $today = date('Y-m-d');
@@ -143,41 +143,13 @@ final class CashierNoteRevisionSubmitFeatureTest extends TestCase
             ],
         ]);
 
-        $response->assertRedirect(route('cashier.notes.show', ['noteId' => 'note-1']));
-        $response->assertSessionHas('success', 'Revisi nota dan pembayaran berhasil dicatat.');
-
-        $this->assertDatabaseHas('note_revisions', [
-            'id' => 'note-1-r002',
-            'note_root_id' => 'note-1',
-            'revision_number' => 2,
-            'customer_name' => 'Budi DP Revised',
-            'grand_total_rupiah' => 100000,
+        $response->assertSessionHasErrors('revision');
+        $this->assertDatabaseMissing('note_revisions', ['id' => 'note-1-r002']);
+        $this->assertDatabaseMissing('note_revision_settlements', ['note_revision_id' => 'note-1-r002']);
+        $this->assertDatabaseCount('customer_payments', 1);
+        $this->assertDatabaseHas('payment_component_allocations', [
+            'id' => 'pca-existing-dp-1', 'allocated_amount_rupiah' => 20000,
         ]);
-
-        $this->assertDatabaseHas('note_revision_settlements', [
-            'id' => 'note-1-r002-settlement',
-            'note_revision_id' => 'note-1-r002',
-            'note_root_id' => 'note-1',
-            'gross_total_rupiah' => 100000,
-            'carry_forward_paid_rupiah' => 50000,
-            'carry_forward_refunded_rupiah' => 0,
-            'net_paid_rupiah' => 50000,
-            'outstanding_rupiah' => 50000,
-            'surplus_rupiah' => 0,
-            'settlement_status' => 'underpaid',
-        ]);
-
-        $this->assertDatabaseHas('customer_payments', [
-            'amount_rupiah' => 30000,
-            'payment_method' => 'transfer',
-            'paid_at' => $today,
-        ]);
-
-        $componentAllocatedTotal = (int) DB::table('payment_component_allocations')
-            ->where('note_id', 'note-1')
-            ->sum('allocated_amount_rupiah');
-
-        self::assertSame(50000, $componentAllocatedTotal);
     }
 
     public function test_cashier_revision_carries_existing_settlement_into_new_receivable(): void

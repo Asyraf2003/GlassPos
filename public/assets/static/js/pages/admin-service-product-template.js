@@ -1,6 +1,8 @@
 (() => {
   const root = document.querySelector("[data-package-picker]");
   if (!root) return;
+  const quantities = new Map(Object.entries(JSON.parse(root.dataset.quantities || "{}")));
+  const quantity = (item) => quantities.get(String(item.id)) ?? 1;
   const products = JSON.parse(root.dataset.products);
   const services = JSON.parse(root.dataset.services);
   const ids = [...root.querySelectorAll("[data-package-product-id]")];
@@ -12,6 +14,10 @@
   const serviceSearch = root.querySelector("[data-package-service-search]");
 
   const cancelSearches = [];
+  const updateTotal = () => {
+    const preview = selectedProducts.reduce((sum, item) => sum + quantity(item) * item.price_rupiah, 0) + (selectedService?.price_rupiah || 0);
+    root.querySelector("[data-package-total]").textContent = `Rp${preview.toLocaleString("id-ID")}`;
+  };
   const card = (item, remove, product = false) => {
     const block = document.createElement("div");
     block.className = "admin-selected-card";
@@ -23,6 +29,21 @@
       meta.className = "admin-selected-meta";
       meta.textContent = product ? window.ProductDisplay.price(item) : `Rp${Number(item.price_rupiah).toLocaleString("id-ID")}`;
       copy.append(meta);
+    }
+    if (product) {
+      const input = document.createElement("input");
+      input.type = "number";
+      input.min = "1";
+      input.required = true;
+      input.name = `quantities[${selectedProducts.indexOf(item)}]`;
+      input.className = "form-control form-control-sm mt-1";
+      input.setAttribute("aria-label", `Jumlah ${item.name}`);
+      input.value = String(quantity(item));
+      input.addEventListener("input", () => {
+        quantities.set(String(item.id), input.valueAsNumber || 0);
+        updateTotal();
+      });
+      copy.append(input);
     }
     const button = document.createElement("button");
     button.type = "button";
@@ -58,8 +79,7 @@
       }),
     ] : []));
     root.querySelector("[data-package-count]").textContent = `${selectedProducts.length} dari maksimal 3 produk`;
-    const preview = selectedProducts.reduce((sum, item) => sum + item.price_rupiah, 0) + (selectedService?.price_rupiah || 0);
-    root.querySelector("[data-package-total]").textContent = `Rp${preview.toLocaleString("id-ID")}`;
+    updateTotal();
     [productSearch, serviceSearch].forEach((input) => {
       input.setAttribute("aria-expanded", "false");
       input.removeAttribute("aria-activedescendant");

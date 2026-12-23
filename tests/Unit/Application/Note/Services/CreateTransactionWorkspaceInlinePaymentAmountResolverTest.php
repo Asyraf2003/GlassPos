@@ -41,10 +41,12 @@ final class CreateTransactionWorkspaceInlinePaymentAmountResolverTest extends Te
             $this->createStub(NoteRevisionSurplusRefundPaymentReaderPort::class),
         );
 
-        $this->assertSame(5000, $resolver->resolve($this->note(250000), [
-            'decision' => 'pay_partial',
-            'amount_paid_rupiah' => 5000,
-        ]));
+        try {
+            $resolver->resolve($this->note(250000), ['decision' => 'pay_partial', 'amount_paid_rupiah' => 5000]);
+            self::fail('Second DP must fail');
+        } catch (DomainException $e) {
+            self::assertStringContainsString('sudah menerima DP', $e->getMessage());
+        }
 
         $this->assertSame(10000, $resolver->resolve($this->note(250000), [
             'decision' => 'pay_partial',
