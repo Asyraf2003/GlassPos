@@ -20,7 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const endpoint = typeof config.endpoint === 'string' ? config.endpoint : '';
     const filters = typeof config.filters === 'object' && config.filters !== null ? config.filters : {};
     const clean = (value) => String(value ?? '').trim();
-    const validBucket = (value) => ['recent', 'completed'].includes(clean(value)) ? clean(value) : 'unfinished';
+    const validBucket = (value) => ['unfinished', 'completed'].includes(clean(value)) ? clean(value) : 'all';
     const pageNumber = (value) => Math.max(Number.parseInt(String(value || '1'), 10) || 1, 1);
     const escapeHtml = (value) => String(value ?? '')
         .replaceAll('&', '&amp;')
@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const renderItems = (items) => {
         if (!Array.isArray(items) || items.length === 0) {
-            renderState(state.bucket === 'recent' ? 'Tidak ada nota hari ini atau kemarin.' : state.bucket === 'completed' ? 'Belum ada nota yang lunas hari ini.' : 'Tidak ada sisa tagihan.');
+            renderState(state.bucket === 'completed' ? 'Tidak ada nota lunas.' : state.bucket === 'unfinished' ? 'Tidak ada sisa tagihan.' : 'Tidak ada nota yang sesuai.');
             return;
         }
 
@@ -104,8 +104,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     <span>Sisa ${escapeHtml(item.outstanding_text || '-')}</span>
                 </div>
                 <div class="cashier-note-card-context">
-                    ${escapeHtml(item.line_summary_label || '-')}
-                    <span>${escapeHtml(item.work_status_label || '-')}</span>
+                    <div>Rincian · ${escapeHtml(item.line_summary_label || '-')}</div>
+                    <div>Pekerjaan · ${escapeHtml(item.work_status_label || '-')}</div>
                 </div>
                 <div class="cashier-note-card-actions">${renderActions(item)}</div>
             </article>
@@ -168,8 +168,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     bucketButtons.forEach((button) => button.addEventListener('click', () => {
         const bucket = validBucket(button.dataset.historyBucket);
-        if (bucket === state.bucket) return;
-        state.bucket = bucket;
+        state.bucket = bucket === state.bucket ? 'all' : bucket;
         state.page = 1;
         fillControls();
         void load();

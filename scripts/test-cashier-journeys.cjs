@@ -129,9 +129,8 @@ async function journey(browser, width, scenario) {
         const option = row.locator('.workspace-search-result:visible').filter({ hasText: product }).first();
         await option.click();
     };
-    const open = async (customer = name, old = false) => {
+    const open = async (customer = name) => {
         await p.goto('/cashier/notes');
-        if (!old) await click('[data-history-bucket=recent]');
         await L('[data-history-note-id]')
             .filter({ hasText: customer })
             .first()
@@ -351,7 +350,7 @@ group('B', [[9000, 12000, 15000], [0, 1, 2], methods, methods], async (s, price,
     await s.detail(12000, 5000, 7000);
     if (price !== 12000) await s.master('Lampu', price);
     await s.nextDay(day);
-    await s.open(s.name, day === 2);
+    await s.open();
     await s.detail(12000, 5000, 7000);
     await s.settle(7000, last);
     await s.p.reload();
@@ -603,7 +602,7 @@ edge('G06', async (s) => {
 edge('G08', async (s) => {
     await lamp(s);
     await s.nextDay(2);
-    await s.open(s.name, true);
+    await s.open();
     assert.equal(await s.p.getByText('Edit Nota', { exact: true }).count(), 0);
     await s.settle(7000);
     await s.p.reload();
@@ -618,7 +617,7 @@ edge('G09', async (s) => {
     await s.nextDay(2);
     await s.save(16000, 0, 'cash', 5000);
     await s.p.getByText('Akses Ditolak', { exact: true }).waitFor();
-    await s.open(s.name, true);
+    await s.open();
     await s.detail(12000, 5000, 7000);
     s.stock('ring', 20);
 });
@@ -779,6 +778,72 @@ edge('G15', async (s) => {
     await s.open();
     await s.detail(98726, 98726, 0);
     s.stock('primitive-q', 21);
+});
+
+// Both roles create and filter notes in one shared shop.
+edge('H01', async ({ p, admin, stock }) => {
+    const visit = async (page, role) => {
+        await page.goto('/' + role + '/notes');
+        const add = page.getByRole('link', { name: 'Tambah Nota', exact: true });
+        await add.waitFor();
+        assert.equal(await add.locator('i,svg').count(), 0);
+        assert.deepEqual(await page.locator('[data-history-bucket]').allTextContents(), ['Lunas', 'Belum Lunas']);
+        return add;
+    };
+    const sale = async (page, role, name, paid) => {
+        await (await visit(page, role)).click();
+        await page.waitForURL('**/' + role + '/notes/workspace/create');
+        await page.fill('#note_customer_name', name);
+        await page.click('[data-add-item-type=product]');
+        await page.fill('[data-product-search]:visible', 'Lampu');
+        await page.locator('.workspace-search-result:visible').filter({ hasText: 'Lampu' }).first().click();
+        await page.click('#workspace-open-payment-dialog');
+        await page.click('#workspace-payment-choice-' + (paid ? 'full' : 'partial'));
+        if (!paid) await page.fill('#inline_payment_amount_paid_display', '5000');
+        await page.click('#workspace-payment-submit-transfer');
+        await page.waitForURL((url) => url.pathname === '/' + role + '/notes');
+        await page.getByText(name, { exact: true }).first().waitFor();
+    };
+
+    await sale(p, 'cashier', 'Rani DP', false);
+    await sale(admin, 'admin', 'Rani Lunas', true);
+    stock('lampu', 18);
+    for (const [page, role] of [[p, 'cashier'], [admin, 'admin']]) {
+        await visit(page, role);
+        const names = page.locator(role === 'admin'
+            ? '#admin-note-table-body tr td:nth-child(2)'
+            : '[data-history-note-id] .cashier-note-card-primary strong');
+        const expectList = async (expected) => {
+            await names.first().filter({ hasText: expected[0] }).waitFor();
+            assert.deepEqual(await names.allInnerTexts(), expected);
+        };
+        const choose = async (key, active) => {
+            const button = page.locator('[data-history-bucket="' + key + '"]');
+            await Promise.all([
+                page.waitForResponse((r) => r.url().includes('/notes/table') && r.ok()),
+                button.click(),
+            ]);
+            await page.waitForURL((url) => url.searchParams.get('bucket') === (active ? key : 'all'));
+            assert.equal(await button.getAttribute('aria-pressed'), String(active));
+        };
+        await expectList(['Rani Lunas', 'Rani DP']);
+        await choose('unfinished', true);
+        await expectList(['Rani DP']);
+        await page.reload();
+        await expectList(['Rani DP']);
+        await choose('completed', true);
+        await expectList(['Rani Lunas']);
+        await choose('completed', false);
+        await expectList(['Rani Lunas', 'Rani DP']);
+        await page.screenshot({ path: join(JOURNEY_OUTPUT, 'history-' + role + '.png') });
+        const search = page.locator('#' + role + '-note-search-input');
+        await search.fill('Rani DP');
+        await expectList(['Rani DP']);
+        await choose('completed', true);
+        await names.first().waitFor({ state: 'detached' });
+        await choose('unfinished', true);
+        await expectList(['Rani DP']);
+    }
 });
 
 (async () => {

@@ -40,7 +40,7 @@ test('latest state changes synchronously; raw whitespace input stays untouched',
 test('async boot hydration skips a form field edited before draft load completes', async () => {
   let resolveDraft;
   const draft = new Promise(resolve => { resolveDraft = resolve; });
-  const handlers = {}, customer = { id: 'note_customer_name', value: 'Initial', closest() { return null; } }, phone = { id: 'note_customer_phone', value: '' };
+  const handlers = {}, customer = { id: 'note_customer_name', defaultValue: 'Initial', value: 'Initial', closest() { return null; } }, phone = { id: 'note_customer_phone', defaultValue: '', value: '' };
   const config = { oldNote: { customer_name: 'STALE', customer_phone: '123' }, oldItems: [] };
   const configNode = { textContent: JSON.stringify(config) };
   class Input {}

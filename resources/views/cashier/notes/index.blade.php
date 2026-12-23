@@ -27,16 +27,11 @@
             </form>
 
             <a href="{{ route('cashier.notes.workspace.create') }}" class="btn btn-primary cashier-note-create-action">
-                <i class="bi bi-plus-lg" aria-hidden="true"></i>
-                Buat Nota
+                Tambah Nota
             </a>
         </div>
 
-        <nav class="cashier-note-focus" aria-label="Fokus riwayat nota">
-            <button type="button" data-history-bucket="unfinished" aria-pressed="true">Belum Lunas</button>
-            <button type="button" data-history-bucket="completed" aria-pressed="false">Selesai Hari Ini</button>
-            <button type="button" data-history-bucket="recent" aria-pressed="false">Hari Ini &amp; Kemarin</button>
-        </nav>
+        @include('shared.notes.partials.history-payment-filter')
 
         <div id="cashier-note-list" class="cashier-note-list" aria-live="polite" aria-busy="true">
             <div class="cashier-note-list-state">Memuat riwayat nota...</div>

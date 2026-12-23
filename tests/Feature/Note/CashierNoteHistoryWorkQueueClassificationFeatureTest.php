@@ -7,6 +7,7 @@ namespace Tests\Feature\Note;
 use App\Adapters\Out\Note\Queries\CashierNoteHistoryTableQuery;
 use App\Core\Note\Note\Note;
 use App\Core\Note\WorkItem\WorkItem;
+use App\Ports\Out\IdentityAccess\AdminTransactionCapabilityStatePort;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -15,14 +16,14 @@ final class CashierNoteHistoryWorkQueueClassificationFeatureTest extends TestCas
 {
     use RefreshDatabase;
 
-    public function test_default_focus_contains_only_notes_with_financial_outstanding(): void
+    public function test_unfinished_filter_contains_only_notes_with_financial_outstanding(): void
     {
         $this->seedProjectedNote('unpaid-done', 100000, 0, Note::STATE_OPEN, WorkItem::STATUS_DONE);
         $this->seedProjectedNote('partial-done', 100000, 60000, Note::STATE_OPEN, WorkItem::STATUS_DONE);
         $this->seedProjectedNote('paid-open-work', 100000, 100000, Note::STATE_CLOSED, WorkItem::STATUS_OPEN);
         $this->seedProjectedNote('paid-done', 100000, 100000, Note::STATE_CLOSED, WorkItem::STATUS_DONE);
 
-        $result = app(CashierNoteHistoryTableQuery::class)->get([]);
+        $result = app(CashierNoteHistoryTableQuery::class)->get(['bucket' => 'unfinished']);
         $items = collect($result['items'])->keyBy('note_id');
 
         self::assertSame('unfinished', $result['filters']['bucket']);
@@ -33,7 +34,7 @@ final class CashierNoteHistoryWorkQueueClassificationFeatureTest extends TestCas
         self::assertArrayNotHasKey('paid-done', $items->all());
     }
 
-    public function test_completed_today_keeps_operational_and_terminal_domain_status_as_context(): void
+    public function test_refunded_notes_remain_visible_in_history_but_not_in_payment_filters(): void
     {
         $closedAt = date('Y-m-d').' 15:00:00';
         $this->seedProjectedNote('paid-done', 100000, 100000, Note::STATE_CLOSED, WorkItem::STATUS_DONE, closedAt: $closedAt);
@@ -41,7 +42,10 @@ final class CashierNoteHistoryWorkQueueClassificationFeatureTest extends TestCas
         $this->seedProjectedNote('refunded-terminal', 100000, 0, Note::STATE_REFUNDED, WorkItem::STATUS_OPEN, closedAt: $closedAt);
         $this->seedProjectedNote('canceled-work', 100000, 100000, Note::STATE_CLOSED, WorkItem::STATUS_CANCELED, closedAt: $closedAt);
 
-        $result = app(CashierNoteHistoryTableQuery::class)->get(['bucket' => 'completed']);
+        $query = app(CashierNoteHistoryTableQuery::class);
+        self::assertEqualsCanonicalizing(['paid-done', 'paid-open-work', 'canceled-work'], array_column($query->get(['bucket' => 'completed'])['items'], 'note_id'));
+        self::assertSame([], $query->get(['bucket' => 'unfinished'])['items']);
+        $result = $query->get([]);
         $items = collect($result['items'])->keyBy('note_id');
 
         self::assertEqualsCanonicalizing(['paid-done', 'paid-open-work', 'refunded-terminal', 'canceled-work'], $items->keys()->all());
@@ -66,7 +70,7 @@ final class CashierNoteHistoryWorkQueueClassificationFeatureTest extends TestCas
             closedAt: date('Y-m-d').' 14:00:00',
         );
 
-        $unfinished = app(CashierNoteHistoryTableQuery::class)->get(['search' => 'Needle']);
+        $unfinished = app(CashierNoteHistoryTableQuery::class)->get(['bucket' => 'unfinished', 'search' => 'Needle']);
         $completed = app(CashierNoteHistoryTableQuery::class)->get(['bucket' => 'completed', 'search' => 'Needle']);
 
         self::assertSame(['needle-unfinished'], array_column($unfinished['items'], 'note_id'));
@@ -80,7 +84,7 @@ final class CashierNoteHistoryWorkQueueClassificationFeatureTest extends TestCas
         }
         $this->seedProjectedNote('completed-only', 10000, 10000, Note::STATE_CLOSED, WorkItem::STATUS_DONE);
 
-        $secondPage = app(CashierNoteHistoryTableQuery::class)->get(['page' => 2]);
+        $secondPage = app(CashierNoteHistoryTableQuery::class)->get(['bucket' => 'unfinished', 'page' => 2]);
 
         self::assertSame(11, $secondPage['pagination']['total']);
         self::assertSame(2, $secondPage['pagination']['last_page']);
@@ -156,7 +160,7 @@ final class CashierNoteHistoryWorkQueueClassificationFeatureTest extends TestCas
             closedAt: date('Y-m-d').' 15:00:00',
         );
 
-        $unfinished = app(CashierNoteHistoryTableQuery::class)->get([]);
+        $unfinished = app(CashierNoteHistoryTableQuery::class)->get(['bucket' => 'unfinished']);
         $completed = app(CashierNoteHistoryTableQuery::class)->get(['bucket' => 'completed']);
 
         self::assertNotContains('old-settled-today-open-work', array_column($unfinished['items'], 'note_id'));
@@ -183,6 +187,46 @@ final class CashierNoteHistoryWorkQueueClassificationFeatureTest extends TestCas
         $this->getJson(route('cashier.notes.table', ['bucket' => 'refund']))
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['bucket']);
+    }
+
+    public function test_payment_filters_and_newest_first_respect_role_history_and_cashier_collection_window(): void
+    {
+        $today = now()->toDateString();
+        $yesterday = now()->subDay()->toDateString();
+        $old = now()->subDays(3)->toDateString();
+        $this->seedProjectedNote('old-paid', 12000, 12000, Note::STATE_CLOSED, WorkItem::STATUS_DONE,
+            createdAt: $old.' 08:00:00', transactionDate: $old, closedAt: $old.' 09:00:00');
+        $this->seedProjectedNote('old-dp', 12000, 5000, Note::STATE_OPEN, WorkItem::STATUS_OPEN,
+            createdAt: $old.' 10:00:00', transactionDate: $old);
+        $this->seedProjectedNote('yesterday-paid', 12000, 12000, Note::STATE_CLOSED, WorkItem::STATUS_OPEN,
+            createdAt: $yesterday.' 11:00:00', transactionDate: $yesterday, closedAt: $yesterday.' 12:00:00');
+        $this->seedProjectedNote('cancelled', 12000, 0, Note::STATE_CANCELLED, WorkItem::STATUS_CANCELED,
+            createdAt: $today.' 08:00:00');
+        $this->seedProjectedNote('today-paid', 12000, 12000, Note::STATE_CLOSED, WorkItem::STATUS_DONE,
+            createdAt: $today.' 09:00:00', closedAt: $today.' 10:00:00');
+
+        $ids = fn (string $role, array $filters = []) => array_column(
+            $this->getJson(route($role.'.notes.table', $filters))->assertOk()->json('data.items'), 'note_id',
+        );
+        $this->loginAsKasir();
+        self::assertSame(['today-paid', 'cancelled', 'yesterday-paid', 'old-dp'], $ids('cashier'));
+        self::assertSame(['today-paid', 'yesterday-paid'], $ids('cashier', ['bucket' => 'completed']));
+        self::assertSame(['old-dp'], $ids('cashier', ['bucket' => 'unfinished']));
+        $this->get(route('admin.notes.workspace.create'))->assertRedirect(route('cashier.dashboard'));
+
+        $admin = $this->loginAsAuthorizedAdmin();
+        self::assertSame(['today-paid', 'cancelled', 'yesterday-paid', 'old-dp', 'old-paid'], $ids('admin'));
+        self::assertSame(['today-paid', 'yesterday-paid', 'old-paid'], $ids('admin', ['bucket' => 'completed']));
+        self::assertSame(['old-dp'], $ids('admin', ['bucket' => 'unfinished']));
+        self::assertSame(['yesterday-paid'], $ids('admin', [
+            'bucket' => 'completed', 'date_from' => $yesterday, 'date_to' => $yesterday,
+        ]));
+        $this->getJson(route('admin.notes.table', ['bucket' => 'invalid']))->assertUnprocessable();
+        $this->get(route('admin.notes.index'))->assertOk()->assertSee('Tambah Nota');
+        app(AdminTransactionCapabilityStatePort::class)->deactivate((string) $admin->getAuthIdentifier());
+        $this->get(route('admin.notes.index'))->assertOk()->assertDontSee('Tambah Nota');
+        $this->get(route('admin.notes.workspace.create'))->assertForbidden();
+        $this->post(route('admin.notes.workspace.store'))->assertForbidden();
     }
 
     private function seedProjectedNote(

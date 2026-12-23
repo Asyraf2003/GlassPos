@@ -53,6 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
         : {};
 
     const normalize = (value) => String(value ?? '').trim();
+    const bucketButtons = document.querySelectorAll('[data-history-bucket]');
     const allowedSortBy = new Set(['customer_name', 'created_at', 'total_rupiah', 'net_paid_rupiah', 'outstanding_rupiah']);
     const intOrDefault = (value, fallback) => {
         const parsed = Number.parseInt(String(value ?? ''), 10);
@@ -67,10 +68,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const params = new URLSearchParams(window.location.search);
 
         return {
-            date_from: normalize(params.get('date_from') || filters.date_from),
-            date_to: normalize(params.get('date_to') || filters.date_to),
+            bucket: ['completed', 'unfinished'].includes(params.get('bucket')) ? params.get('bucket') : 'all',
+            date_from: normalize(params.get('date_from')),
+            date_to: normalize(params.get('date_to')),
             search: normalize(params.get('search') || ''),
-            line_status: normalize(params.get('line_status') || filters.line_status),
+            line_status: normalize(params.get('line_status')),
             sort_by: normalize(params.get('sort_by') || filters.sort_by) === 'relevance'
                 ? 'relevance'
                 : (allowedSortBy.has(normalize(params.get('sort_by') || filters.sort_by)) ? normalize(params.get('sort_by') || filters.sort_by) : 'created_at'),
@@ -84,6 +86,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const fillControlsFromState = (restoreSearch = false) => {
         if (restoreSearch) { searchGate.invalidate(); searchInput.value = state.search; }
+        bucketButtons.forEach((button) => {
+            button.setAttribute('aria-pressed', String(button.dataset.historyBucket === state.bucket));
+        });
         dateFromInput.value = state.date_from;
         dateToInput.value = state.date_to;
         lineStatusInput.value = state.line_status;
@@ -117,6 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const paramsObject = () => {
         const obj = {
+            bucket: state.bucket,
             page: String(state.page),
             per_page: String(state.per_page),
             sort_dir: state.sort_dir,
@@ -232,9 +238,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     <td class="fw-semibold">${escapeHtml(item.customer_name ?? 'Pelanggan')}</td>
                     <td>${escapeHtml(item.created_at_text ?? '-')}</td>
                     <td>${escapeHtml(item.line_summary_label ?? '-')}</td>
-                    <td class="text-end">${escapeHtml(item.grand_total_text ?? '-')}</td>
-                    <td class="text-end">${escapeHtml(item.total_paid_text ?? '-')}</td>
-                    <td class="text-end">${escapeHtml(item.outstanding_text ?? '-')}</td>
+                    <td class="text-end text-nowrap">${escapeHtml(item.grand_total_text ?? '-')}</td>
+                    <td class="text-end text-nowrap">${escapeHtml(item.total_paid_text ?? '-')}</td>
+                    <td class="text-end text-nowrap">${escapeHtml(item.outstanding_text ?? '-')}</td>
                     <td class="text-center">${renderAction(item)}</td>
                 </tr>
             `).join('');
@@ -307,6 +313,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    bucketButtons.forEach((button) => button.addEventListener('click', () => {
+        const bucket = button.dataset.historyBucket;
+        state.bucket = bucket === state.bucket ? 'all' : bucket;
+        state.page = 1;
+        fillControlsFromState();
+        loadTable();
+    }));
+
     window.LiveSearch.bind({
         gate: searchGate, input: searchInput, form: searchForm,
         getQuery: () => state.search,
@@ -331,8 +345,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     resetFilterButton.addEventListener('click', () => {
         filterForm.reset();
-        dateFromInput.value = normalize(filters.date_from);
-        dateToInput.value = normalize(filters.date_to);
+        dateFromInput.value = '';
+        dateToInput.value = '';
         lineStatusInput.value = '';
         refreshDatePicker();
         syncFilterState();

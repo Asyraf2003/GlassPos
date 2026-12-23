@@ -33,6 +33,7 @@ final class CashierNoteHistoryTableClosurePolicyFeatureTest extends TestCase
 
         $result = app(CashierNoteHistoryTableQuery::class)->get([
             'date' => $today,
+            'bucket' => 'unfinished',
             'search' => '',
             'page' => 1,
         ]);

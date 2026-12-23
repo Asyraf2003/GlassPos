@@ -50,12 +50,10 @@ final class CashierNoteHistoryCriteria
 
     private static function resolveBucket(mixed $value): string
     {
-        if (self::normalizeString($value) === self::BUCKET_RECENT) {
-            return self::BUCKET_RECENT;
-        }
+        $bucket = self::normalizeString($value);
 
-        return self::normalizeString($value) === self::BUCKET_COMPLETED
-            ? self::BUCKET_COMPLETED
-            : self::BUCKET_UNFINISHED;
+        return in_array($bucket, [self::BUCKET_RECENT, self::BUCKET_COMPLETED, self::BUCKET_UNFINISHED], true)
+            ? $bucket
+            : 'all';
     }
 }

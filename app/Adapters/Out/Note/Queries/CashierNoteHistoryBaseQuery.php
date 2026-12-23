@@ -47,7 +47,7 @@ final class CashierNoteHistoryBaseQuery
         $query = $this->applySearch($query, $criteria->search);
         $query = $this->applyBucket($query, $criteria->bucket, $criteria->anchorDateText);
 
-        return $this->applyOrdering($query, $criteria->bucket)
+        return $query->orderByDesc('notes.created_at')
             ->orderByDesc('note_history_projection.note_id')
             ->paginate($criteria->perPage, ['*'], 'page', $criteria->page);
     }
@@ -71,31 +71,18 @@ final class CashierNoteHistoryBaseQuery
 
     private function applyBucket(Builder $query, string $bucket, string $today): Builder
     {
+        $dates = [$today, (new \DateTimeImmutable($today))->modify('-1 day')->format('Y-m-d')];
         if ($bucket === CashierNoteHistoryCriteria::BUCKET_RECENT) {
-            return $query->whereIn('notes.transaction_date', [$today, (new \DateTimeImmutable($today))->modify('-1 day')->format('Y-m-d')]);
+            return $query->whereIn('notes.transaction_date', $dates);
         }
 
-        if ($bucket === CashierNoteHistoryCriteria::BUCKET_COMPLETED) {
-            return $query
-                ->whereDate('notes.closed_at', '=', $today)
-                ->where(function (Builder $builder): void {
-                    $builder
-                        ->where('note_history_projection.outstanding_rupiah', '<=', 0)
-                        ->orWhere('note_history_projection.note_state', 'refunded');
-                });
-        }
+        // Match CashierNoteAccessGuard::assertCanViewFinanceQueue for older notes.
+        $query->where(function (Builder $visible) use ($dates, $today): void {
+            $visible->whereIn('notes.transaction_date', $dates)
+                ->orWhereDate('notes.closed_at', $today)
+                ->orWhere(fn (Builder $debt) => NoteHistoryPaymentFilter::apply($debt, 'unfinished'));
+        });
 
-        return $query
-            ->where('note_history_projection.note_state', '!=', 'refunded')
-            ->where('note_history_projection.outstanding_rupiah', '>', 0);
-    }
-
-    private function applyOrdering(Builder $query, string $bucket): Builder
-    {
-        if ($bucket === CashierNoteHistoryCriteria::BUCKET_COMPLETED) {
-            return $query->orderByDesc('notes.closed_at')->orderByDesc('notes.created_at');
-        }
-
-        return $query->orderByDesc('notes.created_at');
+        return NoteHistoryPaymentFilter::apply($query, $bucket);
     }
 }

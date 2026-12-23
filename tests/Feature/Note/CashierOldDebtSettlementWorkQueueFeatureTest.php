@@ -66,7 +66,7 @@ final class CashierOldDebtSettlementWorkQueueFeatureTest extends TestCase
             (string) DB::table('notes')->where('id', $noteId)->value('closed_at'),
         );
 
-        $unfinishedAfter = app(CashierNoteHistoryTableQuery::class)->get([]);
+        $unfinishedAfter = app(CashierNoteHistoryTableQuery::class)->get(['bucket' => 'unfinished']);
         $completedToday = app(CashierNoteHistoryTableQuery::class)->get(['bucket' => 'completed']);
         self::assertNotContains($noteId, array_column($unfinishedAfter['items'], 'note_id'));
         self::assertContains($noteId, array_column($completedToday['items'], 'note_id'));

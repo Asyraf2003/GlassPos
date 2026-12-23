@@ -1,10 +1,14 @@
-.cashier-note-history {
+.cashier-note-history,
+.cashier-note-focus {
     --history-card: var(--cashier-surface);
     --history-border: var(--cashier-border);
     --history-muted: var(--cashier-muted);
     --history-text: var(--cashier-text);
     --history-accent: var(--cashier-accent);
     --history-accent-soft: var(--cashier-accent-soft);
+}
+
+.cashier-note-history {
     color: var(--history-text);
     display: grid;
     gap: 1rem;
@@ -56,7 +60,7 @@
     border-radius: 0.82rem;
     display: grid;
     gap: 0.25rem;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     padding: 0.25rem;
 }
 

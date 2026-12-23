@@ -25,6 +25,9 @@ final class CashierNoteHistoryPageFeatureTest extends TestCase
         $response->assertSee('cashier-note-search-input', false);
         $response->assertSee('data-history-bucket="unfinished"', false);
         $response->assertSee('data-history-bucket="completed"', false);
+        $response->assertSee('Tambah Nota');
+        $response->assertDontSee('data-history-bucket="recent"', false);
+        $response->assertDontSee('Selesai Hari Ini');
         $response->assertSee('cashier-note-list', false);
         $response->assertSee('cashier-note-history.css');
         $response->assertSee('cashier-note-index.js');

@@ -46,16 +46,14 @@ final class CashierNoteHistoryTableQuery implements CashierNoteHistoryTableReade
             ],
             'summary' => [
                 'label' => sprintf(
-                    '%s · %d nota%s',
+                    '%s · %d nota',
                     match ($criteria->bucket) {
                         CashierNoteHistoryCriteria::BUCKET_RECENT => 'Hari Ini & Kemarin',
-                        CashierNoteHistoryCriteria::BUCKET_COMPLETED => 'Selesai Hari Ini',
-                        default => 'Belum Lunas',
+                        CashierNoteHistoryCriteria::BUCKET_COMPLETED => 'Lunas',
+                        CashierNoteHistoryCriteria::BUCKET_UNFINISHED => 'Belum Lunas',
+                        default => 'Riwayat',
                     },
                     $paginator->total(),
-                    $criteria->bucket === CashierNoteHistoryCriteria::BUCKET_COMPLETED
-                        ? ' · '.$criteria->anchorDateText
-                        : '',
                 ),
             ],
         ];
