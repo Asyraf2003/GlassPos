@@ -15,24 +15,17 @@ final class NoteRevisionTimelineParentResolver
     {
         $parentId = $revision->parentRevisionId();
 
-        if ($parentId !== null && isset($all[$parentId])) {
-            return $all[$parentId];
+        if ($parentId !== null) {
+            return $all[$parentId] ?? null;
         }
 
-        $fallback = null;
-
+        // Older records may omit the parent. Never compare across a missing version.
         foreach ($all as $candidate) {
-            if ($candidate->id() === $revision->id()) {
-                continue;
-            }
-
-            if ($candidate->revisionNumber() < $revision->revisionNumber()) {
-                if ($fallback === null || $candidate->revisionNumber() > $fallback->revisionNumber()) {
-                    $fallback = $candidate;
-                }
+            if ($candidate->revisionNumber() === $revision->revisionNumber() - 1) {
+                return $candidate;
             }
         }
 
-        return $fallback;
+        return null;
     }
 }

@@ -29,6 +29,9 @@ final class NoteCorrectionHistoryRowMapper
     private function eventLabel(string $mutationType): string
     {
         return match ($mutationType) {
+            'note_refunded', 'note_refunded_after_selected_rows_refund' => 'Nota direfund',
+            'note_closed' => 'Nota ditutup',
+            'note_reopened' => 'Nota dibuka kembali',
             'note_cancelled' => 'Batalkan Transaksi',
             'note_restored' => 'Pulihkan Transaksi',
             'paid_service_only_work_item_corrected' => 'Koreksi Nominal Servis',

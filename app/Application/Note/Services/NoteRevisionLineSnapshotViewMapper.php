@@ -11,6 +11,7 @@ final class NoteRevisionLineSnapshotViewMapper
 {
     public function __construct(
         private readonly NoteRevisionLineSnapshotLabelResolver $labels,
+        private readonly NoteRevisionLineChangeFormatter $formatter,
     ) {
     }
 
@@ -30,6 +31,14 @@ final class NoteRevisionLineSnapshotViewMapper
     {
         return [
             'line_no' => $line->lineNo(),
+            'description' => $this->formatter->describe($line),
+            'product_ids' => array_column($line->payload()['store_stock_lines'] ?? [], 'product_id'),
+            'status_label' => match ($line->status()) {
+                WorkItem::STATUS_OPEN => 'Belum selesai',
+                WorkItem::STATUS_DONE => 'Selesai',
+                WorkItem::STATUS_CANCELED => 'Batal',
+                default => $line->status(),
+            },
             'label' => $this->labels->resolve($line),
             'type_label' => $this->typeLabel($line->transactionType()),
             'status' => $line->status(),

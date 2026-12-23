@@ -42,7 +42,7 @@
           </div>
         </details>
 
-        <details class="note-detail-desktop-panel" data-note-desktop-panel="history-main">
+        <details class="note-detail-desktop-panel" data-note-desktop-panel="history-main" @if (request()->has('version')) open @endif>
           <summary class="note-detail-desktop-summary">
             <span class="note-detail-desktop-title-group">
               <h4>Riwayat Nota</h4>

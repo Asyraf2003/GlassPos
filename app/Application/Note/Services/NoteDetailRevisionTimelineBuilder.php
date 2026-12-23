@@ -11,7 +11,6 @@ final class NoteDetailRevisionTimelineBuilder
     public function __construct(
         private readonly NoteRevisionTimelineSummaryBuilder $summaries,
         private readonly NoteRevisionTimelineParentResolver $parents,
-        private readonly NoteRevisionLineSnapshotViewMapper $lineSnapshots,
     ) {
     }
 
@@ -58,11 +57,7 @@ final class NoteDetailRevisionTimelineBuilder
             'grand_total_rupiah' => $revision->grandTotalRupiah(),
             'line_count' => $revision->lineCount(),
             'created_at' => $revision->createdAt()->format('Y-m-d H:i:s'),
-            'change_summary_lines' => $this->summaries->build(
-                $revision,
-                $this->parents->resolve($revision, $all),
-            ),
-            'line_snapshot_rows' => $this->lineSnapshots->mapMany($revision->lines()),
+            ...$this->summaries->build($revision, $this->parents->resolve($revision, $all)),
         ];
     }
 

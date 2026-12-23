@@ -846,6 +846,84 @@ edge('H01', async ({ p, admin, stock }) => {
     }
 });
 
+edge('H02', async (s) => {
+    await s.create();
+    await s.add('Lampu');
+    await s.add('Kampas');
+    await s.save(22000, 5000);
+    await s.master('Lampu', 18000);
+    await s.open();
+    await s.edit();
+    await s.remove(0);
+    await s.add('Karet');
+    await s.save(25000, 0, 'cash', 5000);
+    await s.detail(25000, 5000, 20000);
+    await s.edit();
+    await s.L('#note_revision_reason').fill('Tambah lampu baru');
+    await s.add('Lampu');
+    await s.save(43000, 38000, 'cash', 5000);
+    await s.p.reload();
+    await s.detail(43000, 43000, 0);
+    const history = s.L('[data-note-desktop-panel="history-main"]');
+    await history.locator('summary').first().click();
+    const versions = history.locator('.note-detail-version-row');
+    assert.deepEqual(await versions.locator('.note-detail-version-name').allTextContents(), ['v3', 'v2', 'v1']);
+    const initial = history.locator('#nota-v1');
+    await initial.locator('summary').press('Enter');
+    assert.match(await initial.innerText(), /Lampu × 1[\s\S]*Rp 12\.000/);
+    assert.equal(await initial.locator('.version-sign').first().innerText(), '');
+    const checkSwap = async (page) => {
+        const version = page.locator('#nota-v2[open]');
+        await version.locator('.note-detail-version-lines').waitFor();
+        assert.match(await version.innerText(), /Perubahan dari v1/);
+        for (const [key, text] of [
+            ['removed', /−[\s\S]*Lampu × 1[\s\S]*Rp 12\.000/],
+            ['added', /\+[\s\S]*Karet × 1[\s\S]*Rp 15\.000/],
+            ['same', /Kampas × 1[\s\S]*Rp 10\.000/],
+        ]) assert.match(await version.locator('[data-change=' + key + ']').innerText(), text);
+        assert.equal(await version.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), true);
+    };
+    await history.locator('#nota-v2 summary').click();
+    await checkSwap(s.p);
+    const latest = history.locator('#nota-v3');
+    await latest.locator('summary').click();
+    assert.match(await latest.innerText(), /Perubahan dari v2/);
+    assert.match(await latest.locator('[data-change=added]').innerText(), /Lampu × 1[\s\S]*Rp 18\.000/);
+    assert.equal(await latest.locator('[data-change=removed]').count(), 0);
+    await history.locator('.note-detail-version-list').screenshot({ path: join(JOURNEY_OUTPUT, 'versions.png') });
+
+    assert.ok((await history.innerText()).includes('Sistem menutup nota setelah pembayaran lunas.'));
+    assert.equal(process.env.APP_ENV, 'testing');
+    execFileSync('php', ['artisan', 'audit:outbox:process']);
+    const page = s.admin;
+    const audit = async () => {
+        await Promise.all([page.waitForResponse((r) => r.url().includes('/audit-logs/table')), page.goto('/admin/audit-logs')]);
+        await page.waitForURL((u) => u.searchParams.has('page'));
+    };
+    const link = page.getByRole('link', { name: 'Nota v2', exact: true }).first();
+    await audit();
+    assert.equal(await page.getByRole('link', { name: 'Nota v2', exact: true }).count(), 2);
+    await page.screenshot({ path: join(JOURNEY_OUTPUT, 'audit-links.png') });
+    await link.click();
+    await checkSwap(page);
+    assert.equal(new URL(page.url()).hash, '#nota-v2');
+    await page.reload();
+    await checkSwap(page);
+    await page.screenshot({ path: join(JOURNEY_OUTPUT, 'audit-version.png') });
+    await audit();
+    await page.getByRole('row').filter({ has: page.getByText('Nota v2', { exact: true }) }).last().getByText('Detail').click();
+    await link.click();
+    await checkSwap(page);
+    await audit();
+    await page.getByRole('link', { name: 'Buka nota' }).first().click();
+    await page.locator('[data-payment-aggregate=net_paid]').waitFor();
+    assert.equal(new URL(page.url()).searchParams.has('version'), false);
+    assert.equal(sql('SELECT COUNT(*) FROM note_revisions'), '3');
+    s.stock('lampu', 19);
+    s.stock('kampas', 19);
+    s.stock('karet', 19);
+});
+
 (async () => {
     mkdirSync(JOURNEY_OUTPUT, { recursive: true });
     const browser = await chromium.launch({

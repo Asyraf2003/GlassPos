@@ -28,9 +28,16 @@
   const toggleDrawer = (open) => { drawer?.classList.toggle('d-none', !open); backdrop?.classList.toggle('d-none', !open); };
   const renderSort = () => document.querySelectorAll('[data-sort-indicator]').forEach((n) => { const active = n.dataset.sortIndicator === s.sort_by; n.textContent = active ? (s.sort_dir === 'asc' ? '↑' : '↓') : '↕'; n.classList.toggle('text-muted', !active); });
   const date = (v) => { const m = String(v ?? '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : String(v ?? '-'); };
+  const entity = (row) => {
+    const link = row.note_url
+      ? `<a class="d-block text-nowrap text-decoration-underline" href="${esc(row.note_url)}">${esc(row.note_label)}</a>`
+      : '';
+    const type = row.entity_type || !link ? `<div>${esc(row.entity_type || '-')}</div>` : '';
+    return link + type;
+  };
   const renderRows = (rows) => {
     if (!rows.length) { body.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Belum ada audit log yang cocok.</td></tr>'; return; }
-    body.innerHTML = rows.map((r) => `<tr><td>${esc(r.id)}</td><td class="text-nowrap">${esc(date(r.created_at))}</td><td><span class="badge bg-light-secondary text-secondary">${esc(r.source)}</span></td><td><span class="badge bg-light-primary text-primary">${esc(r.event)}</span></td><td><div>${esc(r.actor_id || '-')}</div><small class="text-muted">${esc(r.actor_role || '')}</small></td><td><div>${esc(r.entity_type || '-')}</div><small class="text-muted">${esc(r.entity_id || '')}</small><div class="small text-muted">${esc(r.bounded_context || '')}</div></td><td>${esc(r.reason)}</td><td><a class="btn btn-sm btn-light-primary" href="${esc(r.show_url)}">Detail</a></td></tr>`).join('');
+    body.innerHTML = rows.map((r) => `<tr><td><span class="audit-id text-truncate" title="${esc(r.id)}">${esc(r.id)}</span></td><td class="text-nowrap">${esc(date(r.created_at))}</td><td><span class="badge bg-light-secondary text-secondary">${esc(r.source)}</span></td><td><span title="${esc(r.event)}">${esc(String(r.event).replaceAll('_', ' '))}</span></td><td><div>${esc(r.actor_id || '-')}</div><small class="text-muted">${esc(r.actor_role || '')}</small></td><td>${entity(r)}<small class="audit-entity-id text-muted text-truncate" title="${esc(r.entity_id)}">${esc(r.entity_id || '')}</small><div class="small text-muted text-break">${esc(r.bounded_context || '')}</div></td><td>${esc(r.reason)}</td><td><a class="btn btn-sm btn-light-primary" href="${esc(r.show_url)}">Detail</a></td></tr>`).join('');
   };
   const renderSummary = (m) => { const total=Number(m.total||0), page=Number(m.page||1), from=total?((page-1)*20)+1:0; summary.textContent=`Menampilkan ${from} sampai ${Math.min(page*20,total)} dari ${total} audit log`; };
   const renderPager = (m) => {

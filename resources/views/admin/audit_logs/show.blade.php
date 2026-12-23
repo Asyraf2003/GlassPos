@@ -13,6 +13,7 @@
                 <a href="{{ route('admin.audit-logs.index') }}" class="btn btn-light-secondary">Kembali</a>
             </div>
             <div class="card-body">
+                @include('admin.audit_logs.partials.note-link')
                 <dl class="row mb-4">
                     <dt class="col-sm-3">Waktu</dt><dd class="col-sm-9">{{ \App\Support\ViewDateFormatter::display($entry['created_at'], true) }}</dd>
                     <dt class="col-sm-3">Actor</dt><dd class="col-sm-9">{{ $entry['actor_id'] ?? '-' }} @if($entry['actor_role'])({{ $entry['actor_role'] }})@endif</dd>

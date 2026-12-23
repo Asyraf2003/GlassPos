@@ -62,13 +62,13 @@ trait QueriesNoteRevisionRecords
             return [];
         }
 
-        return DB::table('note_revisions')
+        $rows = DB::table('note_revisions')
             ->where('note_root_id', $normalized)
             ->orderByDesc('revision_number')
             ->limit(max($limit, 1))
-            ->get()
-            ->map(fn (object $row) => $this->rows->map($row))
-            ->all();
+            ->get();
+
+        return $this->rows->mapMany($rows->all());
     }
 
     public function existsForRootId(string $noteRootId): bool

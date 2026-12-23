@@ -1,5 +1,5 @@
 <tr>
-    <td>{{ $entry['id'] }}</td>
+    <td><span class="audit-id text-truncate" title="{{ $entry['id'] }}">{{ $entry['id'] }}</span></td>
     <td class="text-nowrap">
         {{ \App\Support\ViewDateFormatter::display($entry['created_at'] ?? null, true) }}
     </td>
@@ -9,23 +9,26 @@
         </span>
     </td>
     <td>
-        <span class="badge bg-light-primary text-primary">
-            {{ $entry['event'] }}
+        <span title="{{ $entry['event'] }}">
+            {{ str_replace('_', ' ', $entry['event']) }}
         </span>
     </td>
     <td>
         <div>{{ $entry['actor_id'] ?? '-' }}</div>
         @if (!empty($entry['actor_role']))
-            <div class="small text-muted">{{ $entry['actor_role'] }}</div>
+            <div class="small text-muted text-break">{{ $entry['actor_role'] }}</div>
         @endif
     </td>
     <td>
-        <div>{{ $entry['entity_type'] ?? '-' }}</div>
+        @include('admin.audit_logs.partials.note-link')
+        @if (!empty($entry['entity_type']) || empty($entry['note_url']))
+            <div>{{ $entry['entity_type'] ?? '-' }}</div>
+        @endif
         @if (!empty($entry['entity_id']))
-            <div class="small text-muted">{{ $entry['entity_id'] }}</div>
+            <div class="audit-entity-id small text-muted text-truncate" title="{{ $entry['entity_id'] }}">{{ $entry['entity_id'] }}</div>
         @endif
         @if (!empty($entry['bounded_context']))
-            <div class="small text-muted">{{ $entry['bounded_context'] }}</div>
+            <div class="small text-muted text-break">{{ $entry['bounded_context'] }}</div>
         @endif
     </td>
     <td>{{ $entry['reason'] }}</td>

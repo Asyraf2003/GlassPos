@@ -14,7 +14,9 @@
             <div>Aktor: {{ $entry['performed_by_actor_id'] }}</div>
           @endif
 
-          @if ($entry['reason'] !== null)
+          @if (($entry['mutation_type'] ?? '') === 'note_closed' && ($entry['performed_by_actor_id'] ?? '') === 'system' && $entry['reason'] === 'AUTO_CLOSE_ON_FULL_PAYMENT')
+            <div>Sistem menutup nota setelah pembayaran lunas.</div>
+          @elseif ($entry['reason'] !== null)
             <div><strong>Alasan:</strong> {{ $entry['reason'] }}</div>
           @endif
 
