@@ -14,7 +14,7 @@ final class NoteHistoryPageController extends Controller
     {
         $filters = [
             'search' => $this->resolveString($request, 'search') ?? '',
-            'bucket' => $this->resolveString($request, 'bucket') ?? 'unfinished',
+            'bucket' => $this->resolveString($request, 'bucket') ?? 'all',
         ];
 
         return view('cashier.notes.index', [

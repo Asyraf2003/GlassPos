@@ -11,6 +11,7 @@ final class AdminNoteHistoryCriteria
         public readonly string $dateToText,
         public readonly string $search,
         public readonly string $lineStatus,
+        public readonly string $bucket,
         public readonly string $sortBy,
         public readonly string $sortDir,
         public readonly int $page,
@@ -26,10 +27,11 @@ final class AdminNoteHistoryCriteria
         $hasExplicitSort = isset($filters['sort_by']) && is_string($filters['sort_by']) && trim($filters['sort_by']) !== '';
 
         return new self(
-            self::resolveDate($filters, 'date_from'),
-            self::resolveDate($filters, 'date_to'),
+            self::resolveString($filters, 'date_from'),
+            self::resolveString($filters, 'date_to'),
             $search,
             self::resolveString($filters, 'line_status'),
+            self::resolveString($filters, 'bucket') ?: 'all',
             $hasExplicitSort ? self::resolveSortBy($filters['sort_by']) : ($search !== '' ? 'relevance' : 'created_at'),
             $hasExplicitSort ? self::resolveSortDir($filters['sort_dir'] ?? null) : ($search !== '' ? 'asc' : 'desc'),
             self::resolvePositiveInt($filters, 'page', 1),
@@ -49,22 +51,6 @@ final class AdminNoteHistoryCriteria
     private static function resolveSortDir(mixed $value): string
     {
         return is_string($value) && trim($value) === 'asc' ? 'asc' : 'desc';
-    }
-
-    /**
-     * @param  array<string, mixed>  $filters
-     */
-    private static function resolveDate(array $filters, string $key): string
-    {
-        $value = $filters[$key] ?? null;
-
-        if (! is_string($value)) {
-            return date('Y-m-d');
-        }
-
-        $trimmed = trim($value);
-
-        return $trimmed === '' ? date('Y-m-d') : $trimmed;
     }
 
     /**

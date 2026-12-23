@@ -65,6 +65,8 @@ Route::middleware(['auth', EnsureAdminPageAccess::class, 'app.shell'])
         Route::get('/{noteId}', AdminNoteDetailPageController::class)->name('show');
 
         Route::middleware(EnsureTransactionEntryAllowed::class)->group(function (): void {
+            Route::get('/workspace/create', CreateTransactionWorkspacePageController::class)->name('workspace.create');
+            Route::post('/workspace/store', StoreTransactionWorkspaceController::class)->name('workspace.store');
             Route::post('/{noteId}/cancel', CancelNoteController::class)
                 ->withoutMiddleware(EnsureTransactionEntryAllowed::class)
                 ->name('cancel');

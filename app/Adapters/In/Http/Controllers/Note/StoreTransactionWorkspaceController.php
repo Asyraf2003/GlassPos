@@ -33,7 +33,7 @@ final class StoreTransactionWorkspaceController extends Controller
         }
 
         return redirect()
-            ->route('cashier.notes.index')
+            ->route($request->routeIs('admin.notes.workspace.store') ? 'admin.notes.index' : 'cashier.notes.index')
             ->with('success', $result->message() ?? 'Workspace nota berhasil disimpan.');
     }
 }

@@ -23,10 +23,12 @@ final class CreateTransactionWorkspacePageController extends Controller
     ): View {
         $page = $builder->build();
         $defaultCustomerName = (string) $page['defaultCustomerName'];
-        $productLookupEndpoint = route('cashier.notes.products.lookup');
-        $packageLookupEndpoint = route('cashier.notes.packages.lookup');
-        $serviceLookupEndpoint = route('cashier.notes.services.lookup');
-        $serviceStoreEndpoint = route('cashier.notes.services.store');
+        $admin = $request->routeIs('admin.notes.*');
+        $area = $admin ? 'admin.notes.' : 'cashier.notes.';
+        $productLookupEndpoint = route($area.'products.lookup');
+        $packageLookupEndpoint = route($area.'packages.lookup');
+        $serviceLookupEndpoint = route($area.'services.lookup');
+        $serviceStoreEndpoint = route($area.'services.store');
         $oldInput = $request->session()->get('_old_input', []);
         $sessionHasOldInput = is_array($oldInput) && isset($oldInput['note']) && !array_key_exists('base_revision_id', $oldInput);
         $oldIdempotencyKey = $sessionHasOldInput ? ($oldInput['idempotency_key'] ?? null) : null;
@@ -63,6 +65,10 @@ final class CreateTransactionWorkspacePageController extends Controller
         $isHandset = $devices->isHandset($request);
 
         return view('cashier.notes.workspace.create', [
+            'formAction' => route($admin ? 'admin.notes.workspace.store' : 'notes.workspace.store'),
+            'cancelAction' => route($area.'index'),
+            'draftLoadEndpoint' => route($area.'workspace.draft.show'),
+            'draftSaveEndpoint' => route($area.'workspace.draft.save'),
             'pageTitle' => 'Buat Nota',
             'oldNote' => $resolvedNote,
             'oldItems' => $resolvedItems,

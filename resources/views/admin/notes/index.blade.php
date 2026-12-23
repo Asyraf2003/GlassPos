@@ -4,14 +4,19 @@
 @section('title', $pageTitle)
 @section('heading', $pageTitle)
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('assets/static/css/cashier-note-history.css') }}?v={{ config('app.asset_version') }}">
+@endpush
+
 @section('content')
 <section class="section">
     <div class="card">
-        <div class="card-header">
+        <div class="card-header d-grid gap-3">
             <div class="d-flex flex-column flex-md-row justify-content-end gap-2 align-items-stretch">
-                <form id="admin-note-search-form" class="m-0 d-flex">
+                <form id="admin-note-search-form" class="m-0 d-flex flex-grow-1" role="search">
                     <input
-                        type="text"
+                        type="search"
+                        aria-label="Cari nota"
                         id="admin-note-search-input"
                         class="form-control py-2"
                         placeholder="Cari pelanggan, no. HP, atau rincian"
@@ -21,10 +26,14 @@
                     >
                 </form>
 
-                <button type="button" id="open-admin-note-filter" class="btn btn-primary py-2">
+                <button type="button" id="open-admin-note-filter" class="btn btn-light-secondary py-2">
                     Filter
                 </button>
+                @if ($canCreateNote)
+                    <a href="{{ route('admin.notes.workspace.create') }}" class="btn btn-primary cashier-note-create-action">Tambah Nota</a>
+                @endif
             </div>
+            @include('shared.notes.partials.history-payment-filter')
         </div>
 
         <div class="card-body">

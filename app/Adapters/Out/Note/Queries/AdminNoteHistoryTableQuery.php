@@ -12,7 +12,6 @@ final class AdminNoteHistoryTableQuery implements AdminNoteHistoryTableReaderPor
     public function __construct(
         private readonly AdminNoteHistoryProjectionFilters $filters,
         private readonly AdminNoteHistoryProjectionItemMapper $mapper,
-        private readonly CashierNoteHistoryValueFormatter $formatter,
     ) {}
 
     /**
@@ -30,12 +29,18 @@ final class AdminNoteHistoryTableQuery implements AdminNoteHistoryTableReaderPor
 
         $builder = DB::table('note_history_projection')
             ->leftJoin('notes', 'notes.id', '=', 'note_history_projection.note_id')
-            ->whereBetween('note_history_projection.transaction_date', [$criteria->dateFromText, $criteria->dateToText])
             ->select([
                 'note_history_projection.*',
                 'notes.created_at as note_created_at',
             ]);
 
+        if ($criteria->dateFromText !== '') {
+            $builder->where('note_history_projection.transaction_date', '>=', $criteria->dateFromText);
+        }
+        if ($criteria->dateToText !== '') {
+            $builder->where('note_history_projection.transaction_date', '<=', $criteria->dateToText);
+        }
+        NoteHistoryPaymentFilter::apply($builder, $criteria->bucket);
         $builder = $this->filters->applySearch($builder, $criteria->search);
         $builder = $this->filters->applyLineStatusFilter($builder, $criteria->lineStatus);
 
@@ -66,6 +71,7 @@ final class AdminNoteHistoryTableQuery implements AdminNoteHistoryTableReaderPor
                 'date_from' => $criteria->dateFromText,
                 'date_to' => $criteria->dateToText,
                 'search' => $criteria->search,
+                'bucket' => $criteria->bucket,
                 'line_status' => $criteria->lineStatus,
                 'sort_by' => $criteria->sortBy,
                 'sort_dir' => $criteria->sortDir,
@@ -78,11 +84,7 @@ final class AdminNoteHistoryTableQuery implements AdminNoteHistoryTableReaderPor
                 'last_page' => $paginator->lastPage(),
             ],
             'summary' => [
-                'label' => sprintf(
-                    'Daftar nota admin %s sampai %s.',
-                    $this->formatter->date($criteria->dateFromText),
-                    $this->formatter->date($criteria->dateToText),
-                ),
+                'label' => $paginator->total() === 0 ? 'Tidak ada nota yang sesuai.' : $paginator->total().' nota',
             ],
         ];
     }
