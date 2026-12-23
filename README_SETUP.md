@@ -85,22 +85,26 @@ php artisan migrate
 For normal local QA and review, use the audited create-only dataset:
 
 ```bash
-make create-all-v3
+make semua
 ```
 
 This prepares local demo users, master data, operational source data, audit baseline rows, and projection rebuilds.
 
-Useful seed commands:
+To inspect version history, sign in as admin and open **Seed Customer Bulanan 028**. On a fresh monthly dataset the service total changes from Rp600,000 to Rp750,000 and then Rp150,000. Re-running the seeder preserves existing notes.
+
+Run `make` or `make help` for the command guide. Choose a seed command as needed:
 
 ```bash
 make seed-help
-make seed-help-full
+make transaksi
+make paket-service
 make seed-load-real
 make seed-load-peak
 make seed-load-stress
+make seed-load-10x
 ```
 
-The heavier profiles are intended for deliberate load testing, not as a ceremonial way to make a laptop overheat.
+Choose one profile per local demo database. The load profiles add transactions to the monthly dataset. Use a separate database for each load profile.
 
 ## Demo Login
 
@@ -163,7 +167,7 @@ For a local-only rebuild:
 
 ```bash
 php artisan migrate:fresh
-make create-all-v3
+make semua
 ```
 
 Never use destructive reset commands against production.

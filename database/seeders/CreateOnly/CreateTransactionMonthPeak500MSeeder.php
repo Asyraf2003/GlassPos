@@ -34,7 +34,7 @@ final class CreateTransactionMonthPeak500MSeeder extends CreateOnlySeeder
 
         foreach ($payloads as $payload) {
             $before = (int) DB::table('notes')->count();
-            $result = $handler->handle($payload);
+            $result = $handler->handle($payload, sourceChannel: 'seed');
 
             if ($result->isFailure()) {
                 throw new RuntimeException('Create transaction month-peak 500M seed failed: '.($result->message() ?? 'unknown failure'));

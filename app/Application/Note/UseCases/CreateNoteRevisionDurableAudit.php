@@ -19,7 +19,7 @@ final class CreateNoteRevisionDurableAudit
         private readonly CreateNoteRevisionAuditPayloadBuilder $payloads,
     ) {}
 
-    public function record(string $noteRootId, string $parentRevisionId, ?string $actorId, string $reason, NoteRevision $revision): void
+    public function record(string $noteRootId, string $parentRevisionId, ?string $actorId, string $reason, NoteRevision $revision, string $sourceChannel = 'transaction_workspace'): void
     {
         $actorId = $actorId !== null && trim($actorId) !== '' ? trim($actorId) : null;
         $actor = $actorId !== null ? $this->actors->findByActorId($actorId) : null;
@@ -32,7 +32,7 @@ final class CreateNoteRevisionDurableAudit
             actorId: $actorId,
             actorRole: $actor?->role()->value(),
             reason: $reason,
-            sourceChannel: null,
+            sourceChannel: $sourceChannel,
             requestId: null,
             correlationId: null,
             occurredAt: $revision->createdAt(),

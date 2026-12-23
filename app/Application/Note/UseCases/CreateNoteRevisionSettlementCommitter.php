@@ -27,6 +27,7 @@ final class CreateNoteRevisionSettlementCommitter
         string $reason,
         NoteRevision $revision,
         DateTimeImmutable $createdAt,
+        string $sourceChannel = 'transaction_workspace',
     ): CreateNoteRevisionResult {
         $settlement = $this->settlements->build(
             sprintf('%s-settlement', $revisionId),
@@ -43,6 +44,7 @@ final class CreateNoteRevisionSettlementCommitter
             $reason,
             $revision,
             $settlement,
+            $sourceChannel,
         );
 
         $this->autoSurplusRefund->settle(

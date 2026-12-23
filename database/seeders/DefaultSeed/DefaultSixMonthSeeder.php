@@ -26,7 +26,7 @@ final class DefaultSixMonthSeeder extends Seeder
             DefaultExpenseSeeder::class,
         ]);
 
-        $summary = $auditOutbox->handle(5000, false, 3);
+        $summary = $auditOutbox->handle(5000, false, 3, sourceChannel: 'seed_default');
 
         if (($summary['failed'] ?? 0) > 0) {
             throw new RuntimeException('Default seed audit outbox materialization failed.');

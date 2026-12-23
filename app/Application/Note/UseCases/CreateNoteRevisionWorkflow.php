@@ -46,6 +46,7 @@ final class CreateNoteRevisionWorkflow
         ?string $actorId,
         bool $enforceWorkspaceEditability = true,
         ?NoteRevision $trustedSnapshot = null,
+        string $sourceChannel = 'transaction_workspace',
     ): CreateNoteRevisionResult {
         $root = $this->notes->getByIdForUpdate(trim($noteRootId));
 
@@ -76,6 +77,8 @@ final class CreateNoteRevisionWorkflow
             $payload,
             $current,
             $root->workItems(),
+            $actorId,
+            $sourceChannel,
         );
 
         if (isset($payload['expected_net_paid_rupiah'])) {
@@ -91,7 +94,11 @@ final class CreateNoteRevisionWorkflow
         $createdAt = $this->clock->now();
         $this->applier->apply($root, $replacement, $payload['items'] ?? [], $trustedSnapshot);
         $this->reopen->reopenIfNeeded($root, $revisionId, $actorId, $reason, $createdAt);
-        $paymentSummary = $this->payments->record($root, $payload['inline_payment'] ?? []);
+        $paymentSummary = $this->payments->record($root, $payload['inline_payment'] ?? [], [
+            'actor_id' => $actorId,
+            'revision_id' => $revisionId,
+            'source_channel' => $sourceChannel,
+        ]);
 
         $revision = $this->factory->createNextRevision(
             $revisionId,
@@ -112,6 +119,7 @@ final class CreateNoteRevisionWorkflow
             $reason,
             $revision,
             $createdAt,
+            $sourceChannel,
         );
 
         $this->projection->syncNote($root->id());

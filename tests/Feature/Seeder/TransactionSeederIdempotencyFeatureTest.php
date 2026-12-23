@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Seeder;
 
+use App\Adapters\Out\Audit\AuditNoteTargets;
+use App\Application\ServiceCatalog\UseCases\CreateServiceCatalogItemHandler;
 use Carbon\CarbonImmutable;
+use Database\Seeders\CreateOnly\CreateAuditBaselineSeeder;
 use Database\Seeders\CreateOnly\CreateInventorySeeder;
+use Database\Seeders\CreateOnly\CreateMasterDenseWeekSeeder;
+use Database\Seeders\CreateOnly\CreatePayrollDisbursementSeeder;
+use Database\Seeders\CreateOnly\CreateServicePackageSeeder;
 use Database\Seeders\CreateOnly\CreateMasterBasicSeeder;
+use Database\Seeders\CreateOnly\CreateTransactionMonthNormal100MSeeder;
 use Database\Seeders\CreateOnly\CreateTransactionMonthNormalSeeder;
 use Database\Seeders\CreateOnly\CreateTransactionWeekSeeder;
 use Database\Seeders\CreateOnly\CreateUserSeeder;
@@ -47,16 +54,78 @@ final class TransactionSeederIdempotencyFeatureTest extends TestCase
         $this->assertSame($firstHashes, $this->idempotencyHashes('seed-create-transaction-week-v2-2026-09-%'));
     }
 
+    public function test_weekly_packages_payroll_and_cashier_audit_survive_replay_without_processing_other_actions(): void
+    {
+        app(CreateServiceCatalogItemHandler::class)->handle('Jasa manual', 12000, null, 'transaction_workspace');
+        $steps = [
+            CreateUserSeeder::class,
+            CreateMasterBasicSeeder::class,
+            CreateMasterDenseWeekSeeder::class,
+            CreateInventorySeeder::class,
+            CreateServicePackageSeeder::class,
+            CreatePayrollDisbursementSeeder::class,
+            CreateTransactionWeekSeeder::class,
+            CreateAuditBaselineSeeder::class,
+        ];
+        $this->seed($steps);
+        $logs = DB::table('audit_logs')->orderBy('id')->pluck('context', 'id')->all();
+        $stock = $this->stockSnapshot();
+        $this->seed($steps);
+
+        $this->assertSame($stock, $this->stockSnapshot());
+        $this->assertSame($logs, DB::table('audit_logs')->orderBy('id')->pluck('context', 'id')->all());
+        $this->assertDatabaseCount('service_product_templates', 12);
+        $this->assertDatabaseCount('service_product_template_lines', 24);
+        $this->assertDatabaseCount('payroll_disbursements', 6);
+        $users = DB::table('audit_event_snapshots')->where('payload_json', 'like', '%admin@gmail.com%')->first();
+        $this->assertNotNull($users);
+        $this->assertStringNotContainsString('password', $users->payload_json);
+        $this->assertStringNotContainsString('remember_token', $users->payload_json);
+        $this->assertDatabaseHas('audit_outbox', ['source_channel' => 'transaction_workspace', 'status' => 'pending']);
+        $this->assertDatabaseMissing('audit_outbox', ['source_channel' => 'seed', 'status' => 'pending']);
+        $this->assertSame(12, DB::table('audit_events')->where('event_name', 'service_product_template_created')->count());
+        $cashier = (new CreateOnlyTransactionSeedContext())->cashierActorId();
+        $initial = DB::table('note_revisions')->where('revision_number', 1)->pluck('id', 'note_root_id');
+        foreach (['transaction_workspace_created' => 6, 'payment_allocated' => 5] as $event => $expected) {
+            $rows = DB::table('audit_logs')->where('event', $event)->pluck('context');
+            $this->assertCount($expected, $rows);
+            foreach ($rows as $json) {
+                $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+                $this->assertSame($cashier, $data['actor_id']);
+                $this->assertSame('kasir', $data['actor_role']);
+                $this->assertSame('seed', $data['source_channel']);
+                $this->assertSame($initial[$data['note_id']], $data['revision_id']);
+            }
+        }
+
+        $legacy = ['source' => 'audit_logs', 'entity_type' => 'note', 'entity_id' => $initial->keys()->first(),
+            'actor_id' => null, 'context' => []];
+        [$create, $payment] = app(AuditNoteTargets::class)->attach([
+            $legacy + ['event' => 'transaction_workspace_created'],
+            $legacy + ['event' => 'payment_allocated'],
+        ]);
+        $this->assertSame($cashier, $create['actor_id']);
+        $this->assertSame('Nota v1', $create['note_label']);
+        $this->assertNull($payment['actor_id']);
+        $this->assertSame('Buka nota', $payment['note_label']);
+    }
+
     public function test_month_normal_transaction_seed_replays_after_weekly_prerequisite_without_product_pool_drift(): void
     {
         CarbonImmutable::setTestNow('2026-09-01 08:00:00');
-        $this->seedTransactionDependencies();
+        $this->seed([
+            CreateUserSeeder::class,
+            CreateMasterBasicSeeder::class,
+            CreateMasterDenseWeekSeeder::class,
+            CreateInventorySeeder::class,
+        ]);
 
         $this->seed(CreateTransactionWeekSeeder::class);
         $stockAfterWeekly = $this->stockSnapshot();
         $this->assertSame(19, $stockAfterWeekly['prod-basic-001'] ?? null);
 
         $this->seed(CreateTransactionMonthNormalSeeder::class);
+        $this->seed(CreateTransactionMonthNormal100MSeeder::class);
 
         $firstStock = $this->stockSnapshot();
         $firstHashes = $this->idempotencyHashes('seed-create-transaction-month-normal-v2-2026-09-%');
@@ -65,9 +134,22 @@ final class TransactionSeederIdempotencyFeatureTest extends TestCase
         $this->assertSame(28, $this->monthlyNormalNoteCount());
         $this->assertCount(28, $firstHashes);
 
-        $this->seed(CreateTransactionMonthNormalSeeder::class);
+        $this->seed([
+            CreateTransactionWeekSeeder::class,
+            CreateTransactionMonthNormalSeeder::class,
+            CreateTransactionMonthNormal100MSeeder::class,
+        ]);
 
+        $this->assertDatabaseCount('notes', 124);
         $this->assertSame(28, $this->monthlyNormalNoteCount());
+        $demo = DB::table('notes')->where('customer_name', 'Seed Customer Bulanan 028')->first();
+        $this->assertSame(3, (int) $demo->latest_revision_number);
+        $this->assertSame(150000, (int) $demo->total_rupiah);
+        $totals = DB::table('note_revisions')->where('note_root_id', $demo->id)
+            ->orderBy('revision_number')->pluck('grand_total_rupiah')->all();
+        $this->assertSame([600000, 750000, 150000], $totals);
+        $this->assertSame(2, DB::table('audit_outbox')->where('event_name', 'note_revision_created')
+            ->where('source_channel', 'seed')->where('actor_role', 'admin')->count());
         $this->assertSame($firstStock, $this->stockSnapshot());
         $this->assertSame($firstHashes, $this->idempotencyHashes('seed-create-transaction-month-normal-v2-2026-09-%'));
     }

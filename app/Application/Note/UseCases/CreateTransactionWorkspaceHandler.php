@@ -39,7 +39,7 @@ final class CreateTransactionWorkspaceHandler
     ) {
     }
 
-    public function handle(array $payload): Result
+    public function handle(array $payload, string $sourceChannel = 'transaction_workspace'): Result
     {
         $started = false;
         $replayed = $this->idempotency->replay($payload);
@@ -56,18 +56,21 @@ final class CreateTransactionWorkspaceHandler
             $note = $this->noteFactory->make((array) ($payload['note'] ?? []));
             $this->notes->create($note);
 
-            $persistedItems = $this->items->persist($note, $payload['items'] ?? []);
+            $actorId = is_string($payload['_actor_id'] ?? null) ? trim($payload['_actor_id']) : null;
+            $persistedItems = $this->items->persist($note, $payload['items'] ?? [], actorId: $actorId, sourceChannel: $sourceChannel);
             $this->notes->updateTotal($note);
 
-            $this->initialRevision->bootstrap(
-                $note,
-                is_string($payload['_actor_id'] ?? null) ? $payload['_actor_id'] : null,
-            );
+            $revisionId = $this->initialRevision->bootstrap($note, $actorId);
+            $auditContext = [
+                'actor_id' => $actorId,
+                'revision_id' => $revisionId,
+                'source_channel' => $sourceChannel,
+            ];
 
-            $paymentSummary = $this->payments->record($note, $payload['inline_payment'] ?? []);
+            $paymentSummary = $this->payments->record($note, $payload['inline_payment'] ?? [], $auditContext);
             $this->audit->record(
                 'transaction_workspace_created',
-                $this->auditPayloads->build(
+                $auditContext + $this->auditPayloads->build(
                     $note,
                     $persistedItems->itemsCount(),
                     $paymentSummary,
@@ -81,7 +84,7 @@ final class CreateTransactionWorkspaceHandler
 
             $this->idempotency->succeed($payload, $result);
             $draftActor = trim((string) ($payload['_actor_id'] ?? ''));
-            if ($draftActor !== '') {
+            if ($draftActor !== '' && $sourceChannel === 'transaction_workspace') {
                 $this->drafts->deleteForActorAndWorkspace($draftActor, 'create');
             }
             $this->transactions->commit();

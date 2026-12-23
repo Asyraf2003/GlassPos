@@ -40,10 +40,10 @@ final class CreateTransactionWorkspaceInlinePaymentRecorder
     }
 
     /**
-     * @param mixed $payload
+     * @param array{actor_id:?string,revision_id:string,source_channel:string}|array{} $auditContext
      * @return array{decision:string,amount_paid_rupiah:int,change_rupiah:int}
      */
-    public function record(Note $note, mixed $payload): array
+    public function record(Note $note, mixed $payload, array $auditContext = []): array
     {
         $payment = $this->context->resolve($note, $payload);
 
@@ -92,7 +92,7 @@ final class CreateTransactionWorkspaceInlinePaymentRecorder
 
         $this->audit->record(
             'payment_allocated',
-            $this->auditPayloads->build($note, $customerPayment, $payment, $allocations)
+            $this->auditPayloads->build($note, $customerPayment, $payment, $allocations) + $auditContext
         );
 
         return $this->summaries->paid($payment);

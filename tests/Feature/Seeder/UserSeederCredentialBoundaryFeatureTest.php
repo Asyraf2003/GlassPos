@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Seeder;
 
-use Database\Seeders\UserSeeder;
+use Database\Seeders\CreateOnly\CreateUserSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -19,17 +19,22 @@ final class UserSeederCredentialBoundaryFeatureTest extends TestCase
     {
         $this->forceApplicationEnvironment('local');
 
-        $this->seed(UserSeeder::class);
+        $this->seed(CreateUserSeeder::class);
 
         self::assertTrue(Hash::check('12345678', $this->passwordHashFor('admin@gmail.com')));
         self::assertTrue(Hash::check('12345678', $this->passwordHashFor('kasir@gmail.com')));
+
+        $changed = Hash::make('changed-by-operator');
+        DB::table('users')->where('email', 'kasir@gmail.com')->update(['password' => $changed]);
+        $this->seed(CreateUserSeeder::class);
+        self::assertSame($changed, $this->passwordHashFor('kasir@gmail.com'));
     }
 
     public function test_testing_environment_allows_predictable_local_seeded_users(): void
     {
         $this->forceApplicationEnvironment('testing');
 
-        $this->seed(UserSeeder::class);
+        $this->seed(CreateUserSeeder::class);
 
         self::assertTrue(Hash::check('12345678', $this->passwordHashFor('admin@gmail.com')));
         self::assertTrue(Hash::check('12345678', $this->passwordHashFor('kasir@gmail.com')));
@@ -40,10 +45,10 @@ final class UserSeederCredentialBoundaryFeatureTest extends TestCase
         $this->forceApplicationEnvironment('staging');
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Predictable seeded users are only allowed in local/testing environments.');
+        $this->expectExceptionMessage(CreateUserSeeder::class.' is only allowed in local/testing environments.');
 
         try {
-            $this->seed(UserSeeder::class);
+            $this->seed(CreateUserSeeder::class);
         } finally {
             self::assertFalse(DB::table('users')->where('email', 'admin@gmail.com')->exists());
             self::assertFalse(DB::table('users')->where('email', 'kasir@gmail.com')->exists());
@@ -55,10 +60,10 @@ final class UserSeederCredentialBoundaryFeatureTest extends TestCase
         $this->forceApplicationEnvironment('owner-visible-qa');
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Predictable seeded users are only allowed in local/testing environments.');
+        $this->expectExceptionMessage(CreateUserSeeder::class.' is only allowed in local/testing environments.');
 
         try {
-            $this->seed(UserSeeder::class);
+            $this->seed(CreateUserSeeder::class);
         } finally {
             self::assertFalse(DB::table('users')->where('email', 'admin@gmail.com')->exists());
             self::assertFalse(DB::table('users')->where('email', 'kasir@gmail.com')->exists());

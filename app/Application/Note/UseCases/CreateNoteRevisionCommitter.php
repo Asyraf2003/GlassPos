@@ -27,6 +27,7 @@ final class CreateNoteRevisionCommitter
         string $reason,
         NoteRevision $revision,
         ?NoteRevisionSettlement $settlement = null,
+        string $sourceChannel = 'transaction_workspace',
     ): CreateNoteRevisionResult {
         $this->revisionWriter->create($revision);
 
@@ -42,9 +43,9 @@ final class CreateNoteRevisionCommitter
 
         $this->audit->record(
             'note_revision_created',
-            $this->auditPayloads->build($noteRootId, $parentRevisionId, $actorId, $reason, $revision),
+            ['source_channel' => $sourceChannel] + $this->auditPayloads->build($noteRootId, $parentRevisionId, $actorId, $reason, $revision),
         );
-        $this->durableAudit->record($noteRootId, $parentRevisionId, $actorId, $reason, $revision);
+        $this->durableAudit->record($noteRootId, $parentRevisionId, $actorId, $reason, $revision, $sourceChannel);
 
         return CreateNoteRevisionResult::success([
             'note_root_id' => $noteRootId,

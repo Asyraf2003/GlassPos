@@ -17,7 +17,7 @@ final class CreateTransactionWorkspaceInitialRevisionBootstrapper
     ) {
     }
 
-    public function bootstrap(Note $note, ?string $actorId): void
+    public function bootstrap(Note $note, ?string $actorId): string
     {
         $revision = $this->factory->createInitialRevision(
             sprintf('%s-r001', $note->id()),
@@ -33,5 +33,7 @@ final class CreateTransactionWorkspaceInitialRevisionBootstrapper
             $revision->id(),
             $revision->revisionNumber(),
         );
+
+        return $revision->id();
     }
 }

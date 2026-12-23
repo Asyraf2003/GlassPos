@@ -22,7 +22,7 @@ final class CreateNoteRevisionPayloadWorkItemBuilder
      * @param list<array<string, mixed>> $itemsData
      * @return list<WorkItem>
      */
-    public function build(string $noteRootId, array $itemsData): array
+    public function build(string $noteRootId, array $itemsData, ?string $actorId = null, string $sourceChannel = 'transaction_workspace'): array
     {
         $workItems = [];
         $lineNo = 1;
@@ -43,7 +43,7 @@ final class CreateNoteRevisionPayloadWorkItemBuilder
                 $store,
             );
 
-            $this->serviceCatalogSync->sync($workItem);
+            $this->serviceCatalogSync->sync($workItem, $actorId, $sourceChannel);
             $workItems[] = $workItem;
             $lineNo++;
         }

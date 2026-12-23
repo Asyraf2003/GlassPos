@@ -23,7 +23,7 @@ final class CreateTransactionWorkspaceWorkItemPersister
     /**
      * @param mixed $items
      */
-    public function persist(Note $note, mixed $items, int $startLineNo = 1): CreateTransactionWorkspacePersistResult
+    public function persist(Note $note, mixed $items, int $startLineNo = 1, ?string $actorId = null, string $sourceChannel = 'transaction_workspace'): CreateTransactionWorkspacePersistResult
     {
         if (! is_array($items)) {
             return new CreateTransactionWorkspacePersistResult(0, []);
@@ -43,7 +43,7 @@ final class CreateTransactionWorkspaceWorkItemPersister
 
             $note->addWorkItem($workItem);
             $this->workItems->create($workItem);
-            $this->serviceCatalogSync->sync($workItem);
+            $this->serviceCatalogSync->sync($workItem, $actorId, $sourceChannel);
 
             foreach ($workItem->storeStockLines() as $line) {
                 $this->issueInventory->execute(

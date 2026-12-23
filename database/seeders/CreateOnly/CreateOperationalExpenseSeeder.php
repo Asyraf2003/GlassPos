@@ -22,7 +22,7 @@ final class CreateOperationalExpenseSeeder extends CreateOnlySeeder
             ->get(['id', 'code', 'name']);
 
         if ($categories->count() < 3) {
-            throw new RuntimeException('CreateOperationalExpenseSeeder requires at least 3 active expense categories. Run make product-1/product-2 first.');
+            throw new RuntimeException('CreateOperationalExpenseSeeder requires at least 3 active expense categories. Run make master first.');
         }
 
         $now = now()->format('Y-m-d H:i:s');
