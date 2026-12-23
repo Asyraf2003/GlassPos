@@ -17,13 +17,28 @@ final class DbNoteRevisionRowMapper
 
     public function map(object $row): NoteRevision
     {
-        $mappedLines = DB::table('note_revision_lines')
-            ->where('note_revision_id', (string) $row->id)
+        return $this->mapMany([$row])[0];
+    }
+
+    /** @param list<object> $rows
+     *  @return list<NoteRevision>
+     */
+    public function mapMany(array $rows): array
+    {
+        $lines = DB::table('note_revision_lines')
+            ->whereIn('note_revision_id', array_column($rows, 'id'))
             ->orderBy('line_no')
             ->get()
-            ->map(fn (object $line) => $this->lines->map($line))
-            ->all();
+            ->groupBy('note_revision_id');
 
+        return array_map(fn (object $row) => $this->revision(
+            $row,
+            $lines->get($row->id, collect())->map(fn (object $line) => $this->lines->map($line))->all(),
+        ), $rows);
+    }
+
+    private function revision(object $row, array $mappedLines): NoteRevision
+    {
         return NoteRevision::create(
             (string) $row->id,
             (string) $row->note_root_id,

@@ -1,0 +1,27 @@
+#audit-log-table :is(th, td) {
+    padding: .75rem .5rem;
+    overflow-wrap: anywhere;
+}
+
+#audit-log-table .audit-id,
+#audit-log-table .audit-entity-id {
+    display: block;
+    max-width: 4rem;
+}
+
+#audit-log-table .audit-entity-id {
+    max-width: 6rem;
+}
+
+#audit-log-table td:nth-child(4) {
+    min-width: 7rem;
+    max-width: 14rem;
+}
+
+#audit-log-table td:nth-child(7) {
+    min-width: 7rem;
+}
+
+#audit-log-table td:last-child a {
+    white-space: nowrap;
+}

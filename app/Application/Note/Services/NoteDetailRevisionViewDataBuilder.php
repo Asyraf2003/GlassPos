@@ -44,7 +44,7 @@ final class NoteDetailRevisionViewDataBuilder
             'transaction_date' => $current->transactionDate()->format('Y-m-d'),
             'revision_timeline' => $this->timeline->build(
                 $current,
-                $this->revisions->timeline($note->id()),
+                $this->revisions->timeline($note->id(), $current->revisionNumber()),
             ),
         ];
     }

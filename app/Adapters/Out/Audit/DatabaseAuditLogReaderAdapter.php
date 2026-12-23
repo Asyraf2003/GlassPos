@@ -19,6 +19,7 @@ final class DatabaseAuditLogReaderAdapter implements AuditLogReaderPort
     public function __construct(
         private readonly AuditLogAdminRowMapper $adminRowMapper = new AuditLogAdminRowMapper,
         private readonly AuditLogAdminListQuery $adminListQuery = new AuditLogAdminListQuery,
+        private readonly AuditNoteTargets $targets = new AuditNoteTargets,
     ) {}
 
     public function findLatestNoteCorrections(string $noteId, int $limit = 10): array
@@ -60,7 +61,7 @@ final class DatabaseAuditLogReaderAdapter implements AuditLogReaderPort
         );
 
         return new PaginatedResult(
-            items: $paginator->items(),
+            items: $this->targets->attach($paginator->items()),
             total: $paginator->total(),
             perPage: $paginator->perPage(),
             currentPage: $paginator->currentPage(),
@@ -71,7 +72,7 @@ final class DatabaseAuditLogReaderAdapter implements AuditLogReaderPort
     {
         $paginator = $this->adminListQuery->paginate($query, $this->adminRowMapper);
 
-        return new PaginatedResult($paginator->items(), $paginator->total(), 20, $paginator->currentPage());
+        return new PaginatedResult($this->targets->attach($paginator->items()), $paginator->total(), 20, $paginator->currentPage());
     }
 
     public function findForAdmin(string $source, string $id): ?array
@@ -79,13 +80,13 @@ final class DatabaseAuditLogReaderAdapter implements AuditLogReaderPort
         if ($source === 'audit_logs') {
             $row = DB::table('audit_logs')->where('id', $id)->first(['id', 'event', 'context', 'created_at']);
 
-            return $row === null ? null : $this->adminRowMapper->mapLegacy($row);
+            return $row === null ? null : $this->targets->attach([$this->adminRowMapper->mapLegacy($row)])[0];
         }
 
         if ($source === 'audit_events') {
             $row = DB::table('audit_events')->where('id', $id)->first();
 
-            return $row === null ? null : $this->adminRowMapper->mapEvent($row);
+            return $row === null ? null : $this->targets->attach([$this->adminRowMapper->mapEvent($row)])[0];
         }
 
         return null;

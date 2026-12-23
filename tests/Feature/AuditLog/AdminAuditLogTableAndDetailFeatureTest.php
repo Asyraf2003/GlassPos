@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\AuditLog;
 
 use App\Adapters\Out\Persistence\Eloquent\IdentityAccess\EloquentUser as User;
+use App\Core\Note\WorkItem\ServiceDetail;
+use App\Core\Note\WorkItem\WorkItem;
+use Tests\Support\SeedsMinimalNotePaymentFixture;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -12,6 +15,7 @@ use Tests\TestCase;
 final class AdminAuditLogTableAndDetailFeatureTest extends TestCase
 {
     use RefreshDatabase;
+    use SeedsMinimalNotePaymentFixture;
 
     public function test_table_search_prioritizes_exact_event_before_newer_context_fallback(): void
     {
@@ -94,6 +98,59 @@ final class AdminAuditLogTableAndDetailFeatureTest extends TestCase
             'source' => 'audit_logs', 'sort_by' => 'event', 'sort_dir' => 'asc', 'page' => 2,
         ]));
         $secondPage->assertOk()->assertJsonCount(1, 'data.rows');
+    }
+
+    public function test_an_older_version_remains_linked_after_fifty_edits_and_a_mismatched_revision_never_opens_another_note(): void
+    {
+        $this->actingAs($this->admin());
+        $this->seedNoteBase('old-note', 'Rani', date('Y-m-d'), 50000);
+        $this->seedNoteBase('other-note', 'Rina', date('Y-m-d'), 50000);
+        $this->seedWorkItemBase('service', 'old-note', 1, WorkItem::TYPE_SERVICE_ONLY, WorkItem::STATUS_OPEN, 50000);
+        $this->seedServiceDetailBase('service', 'Servis', 50000, ServiceDetail::PART_SOURCE_NONE);
+        $revisions = $lines = [];
+        for ($number = 1; $number <= 51; $number++) {
+            $revisions[] = [
+                'id' => 'rev-'.$number, 'note_root_id' => 'old-note', 'revision_number' => $number,
+                'parent_revision_id' => $number > 1 ? 'rev-'.($number - 1) : null,
+                'customer_name' => $number === 1 ? '<Rani>' : 'Rani', 'transaction_date' => date('Y-m-d'),
+                'grand_total_rupiah' => $number === 1 ? 100000 : 50000,
+                'line_count' => $number === 1 ? 2 : 1, 'created_at' => now(),
+            ];
+            foreach ($number === 1 ? [1, 2] : [1] as $position) {
+                $lines[] = [
+                    'id' => "line-$number-$position", 'note_revision_id' => 'rev-'.$number,
+                    'line_no' => $position, 'transaction_type' => WorkItem::TYPE_SERVICE_ONLY,
+                    'status' => WorkItem::STATUS_OPEN, 'service_label' => 'Servis',
+                    'service_price_rupiah' => 50000, 'subtotal_rupiah' => 50000, 'created_at' => now(),
+                ];
+            }
+        }
+        DB::table('note_revisions')->insert($revisions);
+        DB::table('note_revision_lines')->insert($lines);
+        DB::table('notes')->where('id', 'old-note')->update(['current_revision_id' => 'rev-51', 'latest_revision_number' => 51]);
+        foreach (['old-note', 'other-note', 'missing'] as $id) {
+            DB::table('audit_logs')->insert([
+                'event' => 'revision-'.$id,
+                'context' => json_encode(['note_root_id' => $id, 'revision_id' => 'rev-2'], JSON_THROW_ON_ERROR),
+                'created_at' => now(),
+            ]);
+        }
+
+        $rows = collect($this->getJson(route('admin.audit-logs.table'))->assertOk()->json('data.rows'))->keyBy('event');
+        $url = route('admin.notes.show', ['noteId' => 'old-note', 'version' => 2]).'#nota-v2';
+        self::assertSame($url, $rows['revision-old-note']['note_url']);
+        self::assertSame(route('admin.notes.show', ['noteId' => 'other-note']), $rows['revision-other-note']['note_url']);
+        self::assertArrayNotHasKey('note_url', $rows['revision-missing']);
+        $this->get(route('admin.audit-logs.index'))->assertOk()->assertSee($url);
+        DB::enableQueryLog();
+        $response = $this->get($url)->assertOk()->assertSee('id="nota-v1"', false)->assertSee('id="nota-v51"', false);
+        $response->assertSee('Perubahan dari v1')->assertSee('&lt;Rani&gt;', false)->assertDontSee('<Rani>', false);
+        $html = $response->getContent();
+        self::assertSame(51, substr_count($html, 'id="nota-v'));
+        self::assertSame(2, substr_count($html, 'data-change="removed"')); // Old name and one of two identical services.
+        self::assertSame(1, substr_count($html, 'data-change="added"')); // New name only.
+        self::assertLessThan(10, collect(DB::getQueryLog())->filter(fn ($query) => str_contains($query['query'], 'note_revision_lines'))->count());
+        DB::disableQueryLog();
     }
 
     private function admin(): User

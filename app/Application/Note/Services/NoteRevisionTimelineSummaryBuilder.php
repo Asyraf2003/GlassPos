@@ -9,56 +9,65 @@ use App\Core\Note\Revision\NoteRevision;
 final class NoteRevisionTimelineSummaryBuilder
 {
     public function __construct(
-        private readonly NoteRevisionLineChangeFormatter $formatter,
-    ) {
-    }
+        private readonly NoteRevisionLineSnapshotViewMapper $snapshots,
+    ) {}
 
     public function build(NoteRevision $revision, ?NoteRevision $parent): array
     {
-        if ($parent === null) {
-            return ['Ringkasan awal nota.'];
-        }
+        $current = $this->snapshots->mapMany($revision->lines());
+        $previous = $this->snapshots->mapMany($parent?->lines() ?? []);
+        $fields = [];
+        $summary = [];
 
-        $current = $this->indexLines($revision);
-        $previous = $this->indexLines($parent);
-        $changes = [];
-        if ($parent->transactionDate()->format('Y-m-d') !== $revision->transactionDate()->format('Y-m-d')) {
-            $changes[] = 'Tanggal nota '.$parent->transactionDate()->format('d/m/Y').' → '.$revision->transactionDate()->format('d/m/Y');
-        }
-        if ($parent->customerName() !== $revision->customerName() || $parent->customerPhone() !== $revision->customerPhone()) {
-            $changes[] = 'Data pelanggan diperbarui.';
-        }
-
-        foreach ($current as $lineNo => $line) {
-            if (!isset($previous[$lineNo])) {
-                $changes[] = $this->formatter->addedText($lineNo, $line);
-                continue;
+        if ($parent !== null) {
+            foreach ([
+                'Pelanggan' => [$parent->customerName(), $revision->customerName()],
+                'Telepon' => [$parent->customerPhone(), $revision->customerPhone()],
+                'Tanggal nota' => [$parent->transactionDate()->format('d/m/Y'), $revision->transactionDate()->format('d/m/Y')],
+            ] as $label => [$before, $after]) {
+                if ($before !== $after) {
+                    $fields[] = ['label' => $label, 'before' => $before, 'after' => $after];
+                    $summary[] = $label.' '.($before ?? '—').' → '.($after ?? '—');
+                }
             }
 
-            if ($this->formatter->signature($previous[$lineNo]) !== $this->formatter->signature($line)) {
-                $changes[] = $this->formatter->changedText($lineNo, $previous[$lineNo], $line);
+            // Rebuilding a cart can change row IDs and positions. Match each identical
+            // snapshot once, so deleting one of two identical items removes just one.
+            $available = [];
+            foreach ($previous as $index => $row) {
+                $available[$this->key($row)][] = $index;
+            }
+            foreach ($current as $index => $row) {
+                $key = $this->key($row);
+                if (! empty($available[$key])) {
+                    unset($previous[array_pop($available[$key])]);
+                } else {
+                    $current[$index]['added'] = true;
+                }
+            }
+            foreach ($previous as $row) {
+                $summary[] = '− '.$row['description'];
+            }
+            foreach ($current as $row) {
+                if (isset($row['added'])) {
+                    $summary[] = '+ '.$row['description'];
+                }
             }
         }
 
-        foreach ($previous as $lineNo => $line) {
-            if (!isset($current[$lineNo])) {
-                $changes[] = $this->formatter->removedText($lineNo, $line);
-            }
-        }
-
-        return $changes === [] ? ['Rincian dan nilai nota tetap.'] : $changes;
+        return [
+            'parent_number' => $parent?->revisionNumber(),
+            'field_changes' => $fields,
+            'removed_rows' => array_values($previous),
+            'line_snapshot_rows' => $current,
+            'change_summary_lines' => $summary ?: [$parent ? 'Rincian dan nilai nota tetap.' : 'Ringkasan nota.'],
+        ];
     }
 
-    private function indexLines(NoteRevision $revision): array
+    private function key(array $row): string
     {
-        $indexed = [];
+        unset($row['line_no']);
 
-        foreach ($revision->lines() as $line) {
-            $indexed[$line->lineNo()] = $line;
-        }
-
-        ksort($indexed);
-
-        return $indexed;
+        return json_encode($row, JSON_THROW_ON_ERROR);
     }
 }

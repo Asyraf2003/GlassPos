@@ -2,6 +2,10 @@
 @section('title', 'Audit Log')
 @section('heading', 'Audit Log')
 
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('assets/static/css/admin-audit-logs.css') }}?v={{ config('app.asset_version') }}">
+@endpush
+
 @section('content')
     <section class="section"><div class="card">
         <div class="card-header"><div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
@@ -13,8 +17,8 @@
         </div></div>
         <div class="card-body">
             @include('admin.audit_logs.partials.filter_drawer')
-            <div class="table-responsive"><table class="table table-lg align-middle" id="audit-log-table">
-                <thead><tr class="text-nowrap"><th style="width:80px;">ID</th>
+            <div class="table-responsive"><table class="table table-sm align-middle small" id="audit-log-table">
+                <thead><tr class="text-nowrap"><th>ID</th>
                     @foreach ([['created_at', 'Waktu'], ['source', 'Source'], ['event', 'Event'], ['actor', 'Actor'], ['entity', 'Entity']] as [$key, $label])
                         <th><button type="button" class="btn btn-link p-0 text-decoration-none" data-sort-by="{{ $key }}">{{ $label }} <span class="ms-1 text-muted" data-sort-indicator="{{ $key }}">↕</span></button></th>
                     @endforeach
