@@ -14,6 +14,7 @@ use App\Ports\Out\UuidPort;
 final class RecordSelectedRowsRefundPlanAuditRecorder
 {
     public function __construct(
+        private readonly \App\Ports\Out\Payment\DepositPort $deposits,
         private readonly AuditLogPort $audit,
         private readonly AuditEventWriterPort $events,
         private readonly ClockPort $clock,
@@ -37,6 +38,9 @@ final class RecordSelectedRowsRefundPlanAuditRecorder
             'stock_returns' => $plan->stockReturns(),
             'unpaid_row_ids' => $plan->unpaidRowIds(),
             'cancellable_row_ids' => $plan->cancellableRowIds(),
+            'parts_paid_from_deposit' => array_intersect_key(
+                $this->deposits->retained($plan->noteId()), array_flip($plan->cancellableRowIds()),
+            ),
             'refund_ids' => $processed['refund_ids'],
             'allocation_count' => $processed['allocation_count'],
             'total_refund_rupiah' => $plan->totalRefundRupiah(),

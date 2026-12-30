@@ -52,13 +52,13 @@ final class ServicePackageProfitBreakdownExcelDetailSheetWriter
             'Total Sparepart',
             'HPP Sparepart',
             'Margin Sparepart',
-            'Bagian Jasa 20%',
+            'Bagian Mekanik',
             'Base Service Snapshot',
             'Service Extra Snapshot',
-            'Keuntungan Toko dari Jasa 80%',
+            'Bagian Toko dari Jasa',
             'Total Nilai Jasa',
-            'Refund Komponen Produk',
-            'Refund Komponen Service',
+            'Uang Barang yang Dikembalikan',
+            'Uang Jasa yang Dikembalikan',
             'Laba Kotor Paket untuk Toko',
         ], $values);
 

@@ -10,9 +10,10 @@ final class TransactionPaymentStatusLabelResolver
         int $grossTransactionRupiah,
         int $allocatedPaymentRupiah,
         int $refundedRupiah,
+        ?int $outstandingRupiah = null,
     ): string {
-        $netCashCollectedRupiah = $allocatedPaymentRupiah - $refundedRupiah;
-        $outstandingRupiah = $grossTransactionRupiah - $allocatedPaymentRupiah + $refundedRupiah;
+        $netCashCollectedRupiah = $allocatedPaymentRupiah - ($outstandingRupiah === null ? $refundedRupiah : 0);
+        $outstandingRupiah ??= $grossTransactionRupiah - $allocatedPaymentRupiah + $refundedRupiah;
 
         if ($refundedRupiah > 0 && $netCashCollectedRupiah <= 0) {
             return 'Pengembalian Dana Penuh';

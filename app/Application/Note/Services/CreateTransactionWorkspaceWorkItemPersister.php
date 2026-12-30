@@ -23,7 +23,7 @@ final class CreateTransactionWorkspaceWorkItemPersister
     /**
      * @param mixed $items
      */
-    public function persist(Note $note, mixed $items, int $startLineNo = 1, ?string $actorId = null, string $sourceChannel = 'transaction_workspace'): CreateTransactionWorkspacePersistResult
+    public function persist(Note $note, mixed $items, int $startLineNo = 1, ?string $actorId = null, string $sourceChannel = 'transaction_workspace', ?\DateTimeImmutable $movementDate = null): CreateTransactionWorkspacePersistResult
     {
         if (! is_array($items)) {
             return new CreateTransactionWorkspacePersistResult(0, []);
@@ -49,7 +49,7 @@ final class CreateTransactionWorkspaceWorkItemPersister
                 $this->issueInventory->execute(
                     $line->productId(),
                     $line->qty(),
-                    $note->transactionDate(),
+                    $movementDate ?? $note->transactionDate(),
                     'work_item_store_stock_line',
                     $line->id()
                 );

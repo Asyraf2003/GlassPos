@@ -24,6 +24,7 @@ final class TransactionEditRefundPaymentStockReportingHardeningTest extends Test
 
     public function test_paid_store_stock_revision_upward_preserves_payment_creates_outstanding_delta_and_reconciles_reports(): void
     {
+        $this->app->instance(\App\Ports\Out\ClockPort::class, new \Tests\Support\FixedHistoricalWorkspaceClock('2026-05-21 11:00:00'));
         $this->seedStoreStockProduct();
 
         $create = app(CreateTransactionWorkspaceHandler::class)->handle($this->createPaidStoreStockPayload());
@@ -461,6 +462,7 @@ final class TransactionEditRefundPaymentStockReportingHardeningTest extends Test
 
     public function test_unpaid_store_stock_note_rejects_refund_but_allows_revision_without_cash_or_inventory_refund_side_effect(): void
     {
+        $this->app->instance(\App\Ports\Out\ClockPort::class, new \Tests\Support\FixedHistoricalWorkspaceClock('2026-05-22 11:00:00'));
         $admin = $this->loginAsAuthorizedAdmin();
         $this->seedStoreStockProduct();
 
@@ -610,6 +612,7 @@ final class TransactionEditRefundPaymentStockReportingHardeningTest extends Test
 
     public function test_refunded_store_stock_note_revision_preserves_refund_history_and_reconciles_reports_without_double_reversal(): void
     {
+        $this->app->instance(\App\Ports\Out\ClockPort::class, new \Tests\Support\FixedHistoricalWorkspaceClock('2026-05-22 11:00:00'));
         $admin = $this->loginAsAuthorizedAdmin();
         $this->seedStoreStockProduct();
 
@@ -669,7 +672,7 @@ final class TransactionEditRefundPaymentStockReportingHardeningTest extends Test
             'component_ref_id' => $oldStoreStockLineId,
             'refunded_amount_rupiah' => 200000,
         ]);
-        $this->assertDatabaseHas('inventory_movements', [
+        $this->assertDatabaseMissing('inventory_movements', [
             'product_id' => 'product-0062-a',
             'movement_type' => 'stock_in',
             'source_type' => 'work_item_store_stock_line_reversal',
@@ -719,7 +722,7 @@ final class TransactionEditRefundPaymentStockReportingHardeningTest extends Test
         self::assertSame(1, DB::table('customer_payments')->count());
         self::assertSame(1, DB::table('customer_refunds')->count());
         self::assertSame(1, DB::table('refund_component_allocations')->count());
-        self::assertSame(1, DB::table('inventory_movements')
+        self::assertSame(0, DB::table('inventory_movements')
             ->where('source_type', 'work_item_store_stock_line_reversal')
             ->where('source_id', $oldStoreStockLineId)
             ->count());
@@ -740,12 +743,12 @@ final class TransactionEditRefundPaymentStockReportingHardeningTest extends Test
         ]);
         $this->assertDatabaseHas('product_inventory', [
             'product_id' => 'product-0062-a',
-            'qty_on_hand' => 9,
+            'qty_on_hand' => 7,
         ]);
         $this->assertDatabaseHas('product_inventory_costing', [
             'product_id' => 'product-0062-a',
             'avg_cost_rupiah' => 40000,
-            'inventory_value_rupiah' => 360000,
+            'inventory_value_rupiah' => 280000,
         ]);
         $this->assertDatabaseHas('note_history_projection', [
             'note_id' => $noteId,
@@ -789,22 +792,23 @@ final class TransactionEditRefundPaymentStockReportingHardeningTest extends Test
         $movementRow = $inventoryMovement->data()['rows'][0];
         self::assertSame('product-0062-a', $movementRow['product_id']);
         self::assertSame(3, $movementRow['sale_out_qty']);
-        self::assertSame(2, $movementRow['refund_reversal_qty']);
+        self::assertSame(0, $movementRow['refund_reversal_qty']);
         self::assertSame(0, $movementRow['revision_correction_qty']);
-        self::assertSame(-1, $movementRow['net_qty_delta']);
-        self::assertSame(80000, $movementRow['total_in_cost_rupiah']);
+        self::assertSame(-3, $movementRow['net_qty_delta']);
+        self::assertSame(0, $movementRow['total_in_cost_rupiah']);
         self::assertSame(120000, $movementRow['total_out_cost_rupiah']);
-        self::assertSame(-40000, $movementRow['net_cost_delta_rupiah']);
+        self::assertSame(-120000, $movementRow['net_cost_delta_rupiah']);
 
         $profitRow = $profit->data()['row'];
         self::assertSame(250000, $profitRow['cash_in_rupiah']);
         self::assertSame(200000, $profitRow['refunded_rupiah']);
-        self::assertSame(40000, $profitRow['store_stock_cogs_rupiah']);
-        self::assertSame(10000, $profitRow['cash_operational_profit_rupiah']);
+        self::assertSame(120000, $profitRow['store_stock_cogs_rupiah']);
+        self::assertSame(-70000, $profitRow['cash_operational_profit_rupiah']);
     }
 
     public function test_refund_then_revision_new_obligation_accepts_new_payments_without_resurrecting_stale_component(): void
     {
+        $this->app->instance(\App\Ports\Out\ClockPort::class, new \Tests\Support\FixedHistoricalWorkspaceClock('2026-05-22 11:00:00'));
         $admin = $this->loginAsAuthorizedAdmin();
         $this->seedStoreStockProduct();
 
@@ -865,7 +869,7 @@ final class TransactionEditRefundPaymentStockReportingHardeningTest extends Test
             'component_ref_id' => $oldStoreStockLineId,
             'refunded_amount_rupiah' => 200000,
         ]);
-        $this->assertDatabaseHas('inventory_movements', [
+        $this->assertDatabaseMissing('inventory_movements', [
             'product_id' => 'product-0062-a',
             'movement_type' => 'stock_in',
             'source_type' => 'work_item_store_stock_line_reversal',
@@ -1055,7 +1059,7 @@ final class TransactionEditRefundPaymentStockReportingHardeningTest extends Test
             ->where('source_type', 'work_item_store_stock_line')
             ->where('source_id', $oldStoreStockLineId)
             ->count());
-        self::assertSame(1, DB::table('inventory_movements')
+        self::assertSame(0, DB::table('inventory_movements')
             ->where('source_type', 'work_item_store_stock_line_reversal')
             ->where('source_id', $oldStoreStockLineId)
             ->count());
@@ -1067,15 +1071,15 @@ final class TransactionEditRefundPaymentStockReportingHardeningTest extends Test
             ->where('source_type', 'work_item_store_stock_line_reversal')
             ->where('source_id', $newStoreStockLineId)
             ->count());
-        self::assertSame(3, DB::table('inventory_movements')->where('product_id', 'product-0062-a')->count());
+        self::assertSame(2, DB::table('inventory_movements')->where('product_id', 'product-0062-a')->count());
         $this->assertDatabaseHas('product_inventory', [
             'product_id' => 'product-0062-a',
-            'qty_on_hand' => 9,
+            'qty_on_hand' => 7,
         ]);
         $this->assertDatabaseHas('product_inventory_costing', [
             'product_id' => 'product-0062-a',
             'avg_cost_rupiah' => 40000,
-            'inventory_value_rupiah' => 360000,
+            'inventory_value_rupiah' => 280000,
         ]);
 
         $detail = app(NoteDetailPageDataBuilder::class)->build($noteId);
@@ -1137,8 +1141,8 @@ final class TransactionEditRefundPaymentStockReportingHardeningTest extends Test
         $profitRow = $profit->data()['row'];
         self::assertSame(350000, $profitRow['cash_in_rupiah']);
         self::assertSame(200000, $profitRow['refunded_rupiah']);
-        self::assertSame(40000, $profitRow['store_stock_cogs_rupiah']);
-        self::assertSame(110000, $profitRow['cash_operational_profit_rupiah']);
+        self::assertSame(120000, $profitRow['store_stock_cogs_rupiah']);
+        self::assertSame(30000, $profitRow['cash_operational_profit_rupiah']);
     }
 
     public function test_store_stock_transaction_keeps_historical_line_price_after_master_product_price_change(): void

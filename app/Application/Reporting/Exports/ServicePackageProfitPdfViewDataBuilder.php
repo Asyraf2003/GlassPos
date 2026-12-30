@@ -22,11 +22,11 @@ final class ServicePackageProfitPdfViewDataBuilder
             'parts_total_rupiah' => 'Total Sparepart',
             'sparepart_cogs_rupiah' => 'HPP Sparepart',
             'sparepart_margin_rupiah' => 'Margin Sparepart',
-            'service_fee_rupiah' => 'Bagian Jasa 20%',
-            'package_profit_rupiah' => 'Keuntungan Toko dari Jasa 80%',
+            'service_fee_rupiah' => 'Bagian Mekanik',
+            'package_profit_rupiah' => 'Bagian Toko dari Jasa',
             'total_service_component_rupiah' => 'Total Nilai Jasa',
-            'refunded_product_component_rupiah' => 'Refund Komponen Produk',
-            'refunded_service_component_rupiah' => 'Refund Komponen Service',
+            'refunded_product_component_rupiah' => 'Uang Barang yang Dikembalikan',
+            'refunded_service_component_rupiah' => 'Uang Jasa yang Dikembalikan',
             'total_package_gross_profit_rupiah' => 'Laba Kotor Paket untuk Toko',
         ];
         $items = [];

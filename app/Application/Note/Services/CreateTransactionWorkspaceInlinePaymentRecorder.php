@@ -22,6 +22,7 @@ use App\Ports\Out\UuidPort;
 final class CreateTransactionWorkspaceInlinePaymentRecorder
 {
     public function __construct(
+        private readonly \App\Ports\Out\Payment\DepositPort $deposits,
         private readonly CustomerPaymentWriterPort $payments,
         private readonly PaymentComponentAllocationWriterPort $componentAllocations,
         private readonly PaymentAllocationReaderPort $paymentAllocations,
@@ -36,8 +37,7 @@ final class CreateTransactionWorkspaceInlinePaymentRecorder
         private readonly BuildCustomerPaymentCashDetail $cashDetails,
         private readonly CreateTransactionWorkspaceInlinePaymentAuditPayloadBuilder $auditPayloads,
         private readonly CreateTransactionWorkspaceInlinePaymentSummaryBuilder $summaries,
-    ) {
-    }
+    ) {}
 
     /**
      * @param array{actor_id:?string,revision_id:string,source_channel:string}|array{} $auditContext
@@ -69,14 +69,10 @@ final class CreateTransactionWorkspaceInlinePaymentRecorder
 
         $grossAllocated = $this->paymentAllocations->getTotalAllocatedAmountByNoteId($note->id());
         $refunded = $this->refunds->getTotalRefundedAmountByNoteId($note->id());
-        $existingAllocated = Money::fromInt(max($grossAllocated->amount() - $refunded->amount(), 0));
+        $existingAllocated = Money::fromInt(max($grossAllocated->amount() - $refunded->amount() - array_sum($this->deposits->retained($note->id())), 0));
 
         $this->policy->assertAllocatable(
-            $money,
-            $customerPayment->amountRupiah(),
-            Money::zero(),
-            $note->totalRupiah(),
-            $existingAllocated,
+            $money, $customerPayment->amountRupiah(), Money::zero(), $note->totalRupiah(), $existingAllocated,
         );
 
         $allocations = $this->allocator->allocate(
@@ -87,6 +83,9 @@ final class CreateTransactionWorkspaceInlinePaymentRecorder
         );
 
         $this->payments->create($customerPayment, $cashDetail);
+        if ($payment['decision'] === 'pay_partial' && $money->amount() < $note->totalRupiah()->amount()) {
+            $this->deposits->record($note->id(), $money->amount());
+        }
         $this->componentAllocations->createMany($allocations);
         $this->autoClose->closeIfEligible($note, $customerPayment->id());
 

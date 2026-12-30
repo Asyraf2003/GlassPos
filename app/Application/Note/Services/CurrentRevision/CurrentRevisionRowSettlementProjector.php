@@ -14,6 +14,7 @@ use App\Ports\Out\Payment\RefundComponentAllocationReaderPort;
 final class CurrentRevisionRowSettlementProjector
 {
     public function __construct(
+        private readonly \App\Ports\Out\Payment\DepositPort $deposits,
         private readonly PaymentComponentAllocationReaderPort $componentPayments,
         private readonly RefundComponentAllocationReaderPort $componentRefunds,
         private readonly PaymentAllocationReaderPort $legacyPayments,
@@ -43,7 +44,7 @@ final class CurrentRevisionRowSettlementProjector
         $totalRefunded = $this->legacyRefunds->getTotalRefundedAmountByNoteId($noteId)->amount();
 
         if ($paymentTotals !== [] || $refundTotals !== []) {
-            $this->mergeNoteLevelRemainders(
+            RevisionSettlementRemainders::merge(
                 $lines,
                 $paymentTotals,
                 $refundTotals,
@@ -51,13 +52,21 @@ final class CurrentRevisionRowSettlementProjector
                 max($totalRefunded - array_sum($refundTotals), 0),
             );
 
-            return $this->componentSummary->build(
+            $rows = $this->componentSummary->build(
                 $lines,
                 $paymentTotals,
                 $refundTotals,
                 $componentPaymentTotals,
                 $componentRefundTotals,
             );
+            foreach ($this->deposits->retained($noteId) as $id => $amount) {
+                if (isset($rows[$id])) {
+                    $rows[$id]['outstanding_rupiah'] = 0;
+                    $rows[$id]['settlement_label'] = 'refund';
+                }
+            }
+
+            return $rows;
         }
 
         return $this->legacySummary->build(
@@ -66,35 +75,4 @@ final class CurrentRevisionRowSettlementProjector
             $totalRefunded,
         );
     }
-
-    private function mergeNoteLevelRemainders(
-        array $lines,
-        array &$paymentTotals,
-        array &$refundTotals,
-        int $allocatedRemainder,
-        int $refundedRemainder,
-    ): void {
-        foreach ($lines as $line) {
-            $key = $line->workItemRootId() ?? $line->id();
-            $subtotal = $line->subtotalRupiah();
-            $currentAllocated = $paymentTotals[$key] ?? 0;
-            $allocationRoom = max($subtotal - $currentAllocated, 0);
-            $allocated = min($allocatedRemainder, $allocationRoom);
-
-            if ($allocated > 0) {
-                $paymentTotals[$key] = $currentAllocated + $allocated;
-                $allocatedRemainder -= $allocated;
-            }
-
-            $currentRefunded = $refundTotals[$key] ?? 0;
-            $refundable = max(($paymentTotals[$key] ?? 0) - $currentRefunded, 0);
-            $refunded = min($refundedRemainder, $refundable);
-
-            if ($refunded > 0) {
-                $refundTotals[$key] = $currentRefunded + $refunded;
-                $refundedRemainder -= $refunded;
-            }
-        }
-    }
-
 }

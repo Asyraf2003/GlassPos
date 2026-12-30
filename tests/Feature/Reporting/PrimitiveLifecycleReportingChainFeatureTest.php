@@ -28,6 +28,12 @@ final class PrimitiveLifecycleReportingChainFeatureTest extends TestCase
 
     public function test_chain_e_reports_final_domain_without_mutation_and_keeps_event_date_distinct(): void
     {
+        // Alternate workshop: accepted goods go back into stock.
+        $returns = new \App\Core\Payment\Policies\RefundPolicy(returnToStock: true);
+        $this->app->instance($returns::class, $returns);
+        // Alternate workshop: a small first deposit is accepted.
+        $policy = new \App\Core\Payment\Policies\DepositPolicy(coverProducts: false);
+        $this->app->instance($policy::class, $policy);
         $this->preparePrimitiveFixture();
         $cashier = $this->loginAsKasir();
         $create = $this->primitiveWorkspace($this->primitiveItems(), 'report-e-create');

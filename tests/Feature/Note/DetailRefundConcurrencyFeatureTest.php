@@ -125,8 +125,8 @@ final class DetailRefundConcurrencyFeatureTest extends TestCase
         self::assertSame(1, DB::table('refund_component_allocations')->count());
         self::assertSame(1, DB::table('audit_outbox')->where('event_name', 'selected_rows_refund_plan_recorded')->count());
         self::assertSame(1, DB::table('idempotency_records')->where('operation', 'record_selected_rows_refund')->where('status', 'succeeded')->count());
-        self::assertSame(1, DB::table('inventory_movements')->where('source_type', 'work_item_store_stock_line_reversal')->count());
-        $this->assertDatabaseHas('product_inventory', ['product_id' => 'primitive-p', 'qty_on_hand' => 17]);
+        self::assertSame(0, DB::table('inventory_movements')->where('source_type', 'work_item_store_stock_line_reversal')->count());
+        $this->assertDatabaseHas('product_inventory', ['product_id' => 'primitive-p', 'qty_on_hand' => 14]);
         self::assertSame(0, DB::transactionLevel());
     }
 

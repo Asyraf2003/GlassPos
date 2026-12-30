@@ -24,6 +24,7 @@ final class SelectedNoteRowsRefundPlanFactory
         array $paymentAllocations,
         array $paymentBuckets,
         array $stockReturns = [],
+        array $serviceIds = [],
     ): SelectedRowsRefundPlan {
         $paidRowIds = [];
 
@@ -36,7 +37,7 @@ final class SelectedNoteRowsRefundPlanFactory
             $selectedIds,
             array_values(array_diff($selectedWorkItemIds, array_values(array_unique($paidRowIds)))),
             $paymentBuckets,
-            $this->cancellableRowIds($selectedIds, $paymentAllocations),
+            array_unique([...$this->cancellableRowIds($selectedIds, $paymentAllocations), ...array_intersect($selectedIds, $serviceIds)]),
             $stockReturns,
         );
     }

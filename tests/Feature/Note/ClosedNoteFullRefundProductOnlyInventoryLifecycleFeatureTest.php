@@ -18,6 +18,9 @@ final class ClosedNoteFullRefundProductOnlyInventoryLifecycleFeatureTest extends
 
     public function test_full_refund_for_closed_product_only_note_reverses_inventory(): void
     {
+        // Alternate workshop: accepted goods go back into stock.
+        $returns = new \App\Core\Payment\Policies\RefundPolicy(returnToStock: true);
+        $this->app->instance($returns::class, $returns);
         $user = $this->seedKasir();
         $this->seedClosedPaidProductOnlyNote();
 

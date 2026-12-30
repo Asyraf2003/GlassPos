@@ -34,7 +34,7 @@ final class TransactionReportExcelSummarySheetWriter
             ['Total Kelebihan Bayar Sudah Dikembalikan', (int) ($summary['surplus_refund_paid_rupiah'] ?? 0)],
             ['Total Sisa Refund Belum Dibayar', (int) ($summary['remaining_refund_due_rupiah'] ?? 0)],
             ['Total Uang Bersih Diterima', (int) ($summary['net_cash_collected_rupiah'] ?? 0)],
-            ['Total Sisa Tagihan Customer', (int) ($summary['outstanding_rupiah'] ?? 0)],
+            ['Total Sisa Tagihan Pelanggan', (int) ($summary['outstanding_rupiah'] ?? 0)],
             ['Nota Selesai', (int) ($summary['settled_rows'] ?? 0)],
             ['Nota Belum Selesai', (int) ($summary['outstanding_rows'] ?? 0)],
         ]);

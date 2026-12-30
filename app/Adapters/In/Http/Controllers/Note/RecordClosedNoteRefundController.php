@@ -66,6 +66,10 @@ final class RecordClosedNoteRefundController extends Controller
             return $responses->failed('Refund plan tidak valid.');
         }
 
+        if (isset($data['expected_refund_rupiah']) && (int) $data['expected_refund_rupiah'] !== $plan->totalRefundRupiah()) {
+            return $responses->failed('Pembayaran berubah. Muat ulang nota dan periksa jumlah yang kembali.');
+        }
+
         $result = $transaction->run(
             $plan,
             (string) $data['refunded_at'],

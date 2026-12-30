@@ -26,7 +26,7 @@ final class RecordSelectedRowsRefundPlanResultFactory
                 $plan->totalRefundRupiah(),
                 $activeTotalRupiah,
             ))->toArray(),
-            'Refund selected rows berhasil dicatat.',
+            'Pembatalan rincian berhasil dicatat.',
         );
     }
 }

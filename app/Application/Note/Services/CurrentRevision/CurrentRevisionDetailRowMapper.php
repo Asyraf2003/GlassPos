@@ -38,7 +38,8 @@ final class CurrentRevisionDetailRowMapper
         $netPaid = (int) ($settlement['net_paid_rupiah'] ?? 0);
         $outstanding = (int) ($settlement['outstanding_rupiah'] ?? $line->subtotalRupiah());
         $refunded = (int) ($settlement['refunded_rupiah'] ?? 0);
-        $lineStatus = $this->statuses->resolve($outstanding, $refunded);
+        $lineStatus = ($settlement['settlement_label'] ?? '') === 'refund'
+            ? WorkItemOperationalStatusResolver::STATUS_REFUND : $this->statuses->resolve($outstanding, $refunded);
 
         return array_merge(
             $this->baseRows->map($key, $line, $settlement, $outstanding, $refunded, $netPaid),

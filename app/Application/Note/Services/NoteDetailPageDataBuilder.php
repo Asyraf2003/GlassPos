@@ -25,6 +25,7 @@ final class NoteDetailPageDataBuilder
         private readonly NotePaymentTimelineBuilder $paymentTimeline,
         private readonly NoteRefundTimelineBuilder $refundTimeline,
         private readonly NoteDetailNotePayloadBuilder $notePayloads,
+        private readonly \App\Core\Payment\Policies\DepositPolicy $depositPolicy = new \App\Core\Payment\Policies\DepositPolicy(),
     ) {}
 
     public function build(string $noteId): ?array
@@ -39,7 +40,9 @@ final class NoteDetailPageDataBuilder
             return null;
         }
 
+        $minimum = $this->depositPolicy->minimum($note);
         $operational = $this->operationals->build((array) ($workspacePanel['note_totals'] ?? []));
+        $operational['minimum_dp'] = $minimum;
         $billingRows = $this->billingProjection->buildFromWorkspaceRows($workspacePanel['rows'], $note->id());
         $history = $this->history->build($note->id());
         $refundOptions = $this->refundPaymentOptions->build($note->id());

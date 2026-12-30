@@ -41,6 +41,7 @@ class PaymentServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->singleton(\App\Ports\Out\Payment\DepositPort::class, \App\Adapters\Out\Payment\DatabaseDepositAdapter::class);
         $this->app->singleton(AllocatePaymentErrorClassifier::class);
         $this->app->singleton(ResolveNotePayableComponents::class);
         $this->app->singleton(ReversedRefundedStoreStockPartPaymentGuard::class);

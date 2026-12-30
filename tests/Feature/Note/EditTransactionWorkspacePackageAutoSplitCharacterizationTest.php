@@ -374,6 +374,7 @@ final class EditTransactionWorkspacePackageAutoSplitCharacterizationTest extends
 
     public function test_package_auto_split_multi_product_revision_reverses_old_stock_and_issues_replacement_stock(): void
     {
+        $this->app->instance(\App\Ports\Out\ClockPort::class, new \Tests\Support\FixedHistoricalWorkspaceClock('2026-06-01 11:00:00'));
         $this->seedOpenMultiProductPackageNote();
 
         DB::table('product_inventory')

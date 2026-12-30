@@ -15,7 +15,6 @@ final class EditTransactionWorkspacePageDataBuilder
     public function __construct(
         private readonly ReverseIssuedInventoryByNoteService $inventory,
         private readonly NoteDetailProductLabelResolver $labels,
-        private readonly EditableWorkspaceNoteGuard $guard,
         private readonly NoteReaderPort $notes,
         private readonly NoteCurrentRevisionResolver $revisionResolver,
         private readonly NoteRevisionWorkspaceExistingItemMapper $revisionItems,
@@ -28,16 +27,11 @@ final class EditTransactionWorkspacePageDataBuilder
         private readonly RouteUrlGeneratorPort $urls,
         private readonly ClockPort $clock,
         private readonly EditTransactionWorkspaceRouteNames $routes,
-    ) {
-    }
+    ) {}
 
-    /**
-     * @return array<string, mixed>
-     */
     public function build(string $noteId, string $routeArea = 'cashier'): array
     {
         $normalized = trim($noteId);
-        $this->guard->assertWorkspaceEditPageAccessible($normalized);
         $note = $this->notes->getById($normalized);
 
         if ($note === null) {
@@ -45,30 +39,27 @@ final class EditTransactionWorkspacePageDataBuilder
         }
 
         $currentRevision = $this->revisionResolver->resolveOrFail($normalized);
-        $workspacePanel = $this->workspacePanel->build($normalized);
-        if ($workspacePanel === null) {
+        if ($this->workspacePanel->build($normalized) === null) {
             throw new DomainException('Panel workspace nota tidak ditemukan.');
         }
 
         $routeNames = $this->routes->resolve($routeArea);
         $now = $this->clock->now();
         $today = $now->format('Y-m-d');
-        $productLookupEndpoint = $this->urls->route($routeNames['products_lookup']);
-        $packageLookupEndpoint = $this->urls->route($routeNames['packages_lookup']);
-        $serviceLookupEndpoint = $this->urls->route($routeNames['services_lookup']);
-        $serviceStoreEndpoint = $this->urls->route($routeNames['services_store']);
-
+        $endpoints = [
+            'productLookupEndpoint' => $this->urls->route($routeNames['products_lookup']),
+            'packageLookupEndpoint' => $this->urls->route($routeNames['packages_lookup']),
+            'serviceLookupEndpoint' => $this->urls->route($routeNames['services_lookup']),
+            'serviceStoreEndpoint' => $this->urls->route($routeNames['services_store']),
+        ];
         $oldNote = [
             'customer_name' => $currentRevision->customerName(),
             'customer_phone' => $currentRevision->customerPhone() ?? '',
             'transaction_date' => $currentRevision->transactionDate()->format('Y-m-d'),
             'operational_note' => $note->operationalNote(),
         ];
-        $currentLines = $currentRevision->lines();
-        $lineSettlements = $this->revisionSettlements->build($note->id(), $currentLines);
-        $oldItems = $this->revisionItems->mapLines(
-            $this->editableLines->filter($currentLines, $lineSettlements),
-        );
+        $lineSettlements = $this->revisionSettlements->build($note->id(), $currentRevision->lines());
+        $oldItems = $this->revisionItems->mapLines($this->editableLines->filter($currentRevision->lines(), $lineSettlements));
 
         $stock = [];
         foreach ($this->inventory->reversibleLines($note) as $line) {
@@ -95,19 +86,13 @@ final class EditTransactionWorkspacePageDataBuilder
             'oldNote' => $oldNote,
             'oldItems' => $oldItems,
             'defaultCustomerName' => $oldNote['customer_name'],
-            'productLookupEndpoint' => $productLookupEndpoint,
-            'packageLookupEndpoint' => $packageLookupEndpoint,
-            'serviceLookupEndpoint' => $serviceLookupEndpoint,
-            'serviceStoreEndpoint' => $serviceStoreEndpoint,
+            ...$endpoints,
             'draftLoadEndpoint' => $this->urls->route($routeNames['draft_show']),
             'draftSaveEndpoint' => $this->urls->route($routeNames['draft_save']),
             'workspaceConfigJson' => json_encode([
                 'oldItems' => $oldItems,
                 'defaultCustomerName' => $oldNote['customer_name'],
-                'productLookupEndpoint' => $productLookupEndpoint,
-                'packageLookupEndpoint' => $packageLookupEndpoint,
-                'serviceLookupEndpoint' => $serviceLookupEndpoint,
-                'serviceStoreEndpoint' => $serviceStoreEndpoint,
+                ...$endpoints,
             ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}',
         ] + $this->options->build();
     }

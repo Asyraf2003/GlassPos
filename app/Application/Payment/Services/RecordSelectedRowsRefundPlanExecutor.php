@@ -21,6 +21,8 @@ final class RecordSelectedRowsRefundPlanExecutor
         private readonly FinalizeRefundedNoteFromActiveRows $finalizeRefunded,
         private readonly RecordSelectedRowsRefundPlanAuditRecorder $audit,
         private readonly NoteHistoryProjectionService $projection,
+        private readonly \App\Application\Note\Services\ServiceCancellation $cancellations,
+        private readonly \App\Application\Note\Services\NoteOperationalRowSettlementProjector $settlements,
         private readonly NoteReaderPort $notes,
         private readonly RecordSelectedRowsRefundPlanResultFactory $results,
         private readonly SelectedNoteRowsRefundPlanResolver $plans,
@@ -38,7 +40,12 @@ final class RecordSelectedRowsRefundPlanExecutor
         if ($resolved->isFailure()) {
             throw new DomainException($resolved->message() ?? 'Refund plan sudah tidak valid.');
         }
+        if ($plan->totalRefundRupiah() !== $resolved->data()['plan']->totalRefundRupiah()) {
+            throw new DomainException('Pembayaran berubah. Muat ulang nota sebelum membatalkan.');
+        }
         $plan = $resolved->data()['plan'];
+        $this->cancellations->record($note, $plan->cancellableRowIds(),
+            $this->settlements->build($note->id(), $note->workItems()), $refundedAt);
         $processed = $this->buckets->process($plan, $refundedAt, $reason);
         $activeTotalRupiah = $this->notes->getById($plan->noteId())?->totalRupiah()->amount() ?? 0;
         $cancellableRowIds = $plan->cancellableRowIds();
@@ -55,7 +62,7 @@ final class RecordSelectedRowsRefundPlanExecutor
 
         $finalized = Result::success(['note_id' => $plan->noteId(), 'note_state' => null, 'finalized' => false]);
 
-        if ((int) $processed['allocation_count'] > 0) {
+        if ($cancellableRowIds !== [] || (int) $processed['allocation_count'] > 0) {
             $finalized = $this->finalizeRefunded->execute($plan->noteId(), $actorId, $actorRole, $reason);
 
             if ($finalized->isFailure()) {

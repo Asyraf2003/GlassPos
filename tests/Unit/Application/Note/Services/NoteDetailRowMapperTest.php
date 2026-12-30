@@ -55,7 +55,7 @@ final class NoteDetailRowMapperTest extends TestCase
 
         self::assertSame('Servis + Sparepart Luar', $rows[0]['type_label']);
         self::assertSame(1, $rows[0]['refund_external_count']);
-        self::assertSame('Uang balik mungkin, komponen luar tidak memicu stok toko.', $rows[0]['refund_preview_label']);
+        self::assertSame('Pembelian luar tidak mengubah stok toko.', $rows[0]['refund_preview_label']);
     }
 
     private function mapper(): NoteDetailRowMapper

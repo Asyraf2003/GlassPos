@@ -75,14 +75,14 @@
 
     <div class="col-12 col-md-6 col-xl-3">
         <div class="card"><div class="card-body">
-            <div class="text-muted small">Bagian Jasa 20%</div>
+            <div class="text-muted small">Bagian Mekanik</div>
             <div class="fs-5 fw-bold">Rp {{ number_format($summary['service_fee_rupiah'] ?? 0, 0, ',', '.') }}</div>
         </div></div>
     </div>
 
     <div class="col-12 col-md-6 col-xl-3">
         <div class="card"><div class="card-body">
-            <div class="text-muted small">Keuntungan Toko dari Jasa 80%</div>
+            <div class="text-muted small">Bagian Toko dari Jasa</div>
             <div class="fs-5 fw-bold text-success">Rp {{ number_format($summary['package_profit_rupiah'] ?? 0, 0, ',', '.') }}</div>
         </div></div>
     </div>
@@ -96,14 +96,14 @@
 
     <div class="col-12 col-md-6 col-xl-3">
         <div class="card"><div class="card-body">
-            <div class="text-muted small">Refund Komponen Produk</div>
+            <div class="text-muted small">Uang Barang yang Dikembalikan</div>
             <div class="fs-5 fw-bold text-warning">Rp {{ number_format($summary['refunded_product_component_rupiah'] ?? 0, 0, ',', '.') }}</div>
         </div></div>
     </div>
 
     <div class="col-12 col-md-6 col-xl-3">
         <div class="card"><div class="card-body">
-            <div class="text-muted small">Refund Komponen Service</div>
+            <div class="text-muted small">Uang Jasa yang Dikembalikan</div>
             <div class="fs-5 fw-bold text-warning">Rp {{ number_format($summary['refunded_service_component_rupiah'] ?? 0, 0, ',', '.') }}</div>
         </div></div>
     </div>

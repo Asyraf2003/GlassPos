@@ -24,6 +24,12 @@ final class PrimitiveLifecyclePresentationContractFeatureTest extends TestCase
 
     public function test_chain_a_current_detail_editor_and_payment_history_present_the_same_checkpoint(): void
     {
+        // Alternate workshop: accepted goods go back into stock.
+        $returns = new \App\Core\Payment\Policies\RefundPolicy(returnToStock: true);
+        $this->app->instance($returns::class, $returns);
+        // Alternate workshop: a small first deposit is accepted.
+        $policy = new \App\Core\Payment\Policies\DepositPolicy(coverProducts: false);
+        $this->app->instance($policy::class, $policy);
         $this->preparePrimitiveFixture();
         $this->loginAsKasir();
         $create = $this->primitiveWorkspace($this->primitiveItems(), 'presentation-create');
@@ -130,6 +136,12 @@ final class PrimitiveLifecyclePresentationContractFeatureTest extends TestCase
 
     public function test_chain_b_refund_and_reopened_receivable_present_current_money_separately_from_history(): void
     {
+        // Alternate workshop: accepted goods go back into stock.
+        $returns = new \App\Core\Payment\Policies\RefundPolicy(returnToStock: true);
+        $this->app->instance($returns::class, $returns);
+        // Alternate workshop: a small first deposit is accepted.
+        $policy = new \App\Core\Payment\Policies\DepositPolicy(coverProducts: false);
+        $this->app->instance($policy::class, $policy);
         $this->preparePrimitiveFixture();
         $cashier = $this->loginAsKasir();
         $create = $this->primitiveWorkspace($this->primitiveItems(), 'presentation-b-create');

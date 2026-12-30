@@ -23,6 +23,12 @@ final class PrimitiveRefundRevisionReceivableChainFeatureTest extends TestCase
 
     public function test_chain_b_split_refund_two_revisions_surplus_and_second_settlement(): void
     {
+        // Alternate workshop: accepted goods go back into stock.
+        $returns = new \App\Core\Payment\Policies\RefundPolicy(returnToStock: true);
+        $this->app->instance($returns::class, $returns);
+        // Alternate workshop: a small first deposit is accepted.
+        $policy = new \App\Core\Payment\Policies\DepositPolicy(coverProducts: false);
+        $this->app->instance($policy::class, $policy);
         $this->preparePrimitiveFixture();
         $cashier = $this->loginAsKasir();
         $payload = $this->primitiveWorkspace($this->primitiveItems(), 'chain-b-create');

@@ -14,7 +14,7 @@
         data-line-no="{{ $row['line_no'] }}"
         data-line-label="{{ $row['line_label'] ?? '-' }}"
         data-type-label="{{ $row['type_label'] }}"
-        data-refundable-rupiah="{{ (int) ($row['net_paid_rupiah'] ?? 0) }}"
+        data-refundable-rupiah="{{ (int) ($row['refund_impact']['refund_amount_rupiah'] ?? 0) }}"
         data-store-return-count="{{ (int) ($row['refund_stock_return_count'] ?? 0) }}"
         data-external-count="{{ (int) ($row['refund_external_count'] ?? 0) }}"
         data-preview-label="{{ $row['refund_preview_label'] ?? '-' }}"

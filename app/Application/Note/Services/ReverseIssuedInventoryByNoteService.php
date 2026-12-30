@@ -47,6 +47,9 @@ final class ReverseIssuedInventoryByNoteService
         $refunds = $this->refunds->listByNoteId($note->id());
 
         foreach ($note->workItems() as $workItem) {
+            if ($workItem->status() === \App\Core\Note\WorkItem\WorkItem::STATUS_CANCELED) {
+                continue;
+            }
             foreach ($workItem->storeStockLines() as $line) {
                 $componentRefunds = array_filter($refunds,
                     static fn ($refund): bool => $refund->workItemId() === $workItem->id()

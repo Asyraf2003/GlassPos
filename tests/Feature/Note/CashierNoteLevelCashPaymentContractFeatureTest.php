@@ -44,25 +44,25 @@ final class CashierNoteLevelCashPaymentContractFeatureTest extends TestCase
         $this->actingAs($user)
             ->post($this->paymentRoute('note-partial-suggestion'), $this->cashPayload(
                 noteId: 'note-partial-suggestion',
-                suggestedAmount: 149000,
-                receivedAmount: 149000,
-                idempotencyKey: 'partial-valid-149',
+                suggestedAmount: 300000,
+                receivedAmount: 300000,
+                idempotencyKey: 'partial-valid-300',
             ))
             ->assertRedirect(route('cashier.notes.show', ['noteId' => 'note-partial-suggestion']))
             ->assertSessionHasNoErrors();
 
         $paymentId = (string) DB::table('customer_payments')->value('id');
         self::assertNotSame('', $paymentId);
-        $this->assertDatabaseHas('customer_payments', ['id' => $paymentId, 'amount_rupiah' => 149000]);
+        $this->assertDatabaseHas('customer_payments', ['id' => $paymentId, 'amount_rupiah' => 300000]);
         $this->assertDatabaseHas('customer_payment_cash_details', [
             'customer_payment_id' => $paymentId,
-            'amount_paid_rupiah' => 149000,
-            'amount_received_rupiah' => 149000,
+            'amount_paid_rupiah' => 300000,
+            'amount_received_rupiah' => 300000,
             'change_rupiah' => 0,
         ]);
         $this->assertAllocation($paymentId, PaymentComponentType::SERVICE_EXTERNAL_PURCHASE_PART, 120000, 1);
-        $this->assertAllocation($paymentId, PaymentComponentType::PRODUCT_ONLY_WORK_ITEM, 29000, 2);
-        $this->assertNoteOutstanding('note-partial-suggestion', 351000);
+        $this->assertAllocation($paymentId, PaymentComponentType::PRODUCT_ONLY_WORK_ITEM, 180000, 2);
+        $this->assertNoteOutstanding('note-partial-suggestion', 200000);
     }
 
     public function test_partial_cash_below_outstanding_returns_tender_above_settlement_intent(): void
@@ -118,8 +118,8 @@ final class CashierNoteLevelCashPaymentContractFeatureTest extends TestCase
         $noteId = 'note-cash-chain';
         $this->seedMixedFiveHundredThousandNote($noteId);
         $expected = [
-            ['time' => '10:00:00', 'amount' => 149000, 'outstanding' => 351000],
-            ['time' => '14:00:00', 'amount' => 351000, 'outstanding' => 0],
+            ['time' => '10:00:00', 'amount' => 300000, 'outstanding' => 200000],
+            ['time' => '14:00:00', 'amount' => 200000, 'outstanding' => 0],
         ];
 
         foreach ($expected as $index => $event) {
@@ -152,7 +152,7 @@ final class CashierNoteLevelCashPaymentContractFeatureTest extends TestCase
 
         $firstPaymentId = (string) DB::table('customer_payments')->orderBy('recorded_at')->value('id');
         $this->assertAllocation($firstPaymentId, PaymentComponentType::SERVICE_EXTERNAL_PURCHASE_PART, 120000, 1);
-        $this->assertAllocation($firstPaymentId, PaymentComponentType::PRODUCT_ONLY_WORK_ITEM, 29000, 2);
+        $this->assertAllocation($firstPaymentId, PaymentComponentType::PRODUCT_ONLY_WORK_ITEM, 180000, 2);
     }
 
     /** @return array<string, mixed> */

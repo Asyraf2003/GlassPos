@@ -18,6 +18,7 @@ final class NoteRevisionStoreStockInventoryLifecycleFeatureTest extends TestCase
 
     public function test_revision_reverses_old_store_stock_issue_and_issues_replacement_stock_once(): void
     {
+        $this->app->instance(\App\Ports\Out\ClockPort::class, new \Tests\Support\FixedHistoricalWorkspaceClock('2026-05-21 11:00:00'));
         $this->seedOpenServiceStoreStockNote();
 
         $result = $this->app->make(CreateNoteRevisionHandler::class)->handle(

@@ -14,15 +14,7 @@ final class AdminNoteHistoryTableQuery implements AdminNoteHistoryTableReaderPor
         private readonly AdminNoteHistoryProjectionItemMapper $mapper,
     ) {}
 
-    /**
-     * @param  array<string, mixed>  $filters
-     * @return array{
-     *   filters: array<string, mixed>,
-     *   items: list<array<string, mixed>>,
-     *   pagination: array<string, int>,
-     *   summary: array{label: string}
-     * }
-     */
+    /** @param array<string, mixed> $filters */
     public function get(array $filters): array
     {
         $criteria = AdminNoteHistoryCriteria::fromFilters($filters);

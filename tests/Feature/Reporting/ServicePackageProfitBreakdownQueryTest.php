@@ -197,18 +197,18 @@ final class ServicePackageProfitBreakdownQueryTest extends TestCase
 
         self::assertSame(200000, $row['package_sold_amount_rupiah']);
         self::assertSame(80000, $row['parts_total_rupiah']);
-        self::assertSame(120000, $row['service_price_rupiah']);
+        self::assertSame(112000, $row['service_price_rupiah']);
         self::assertSame(70000, $row['package_base_service_price_rupiah']);
         self::assertSame(20000, $row['package_service_extra_rupiah']);
-        self::assertSame(30000, $row['package_profit_rupiah']);
-        self::assertSame(150000, $row['total_service_component_rupiah']);
+        self::assertSame(28000, $row['package_profit_rupiah']);
+        self::assertSame(140000, $row['total_service_component_rupiah']);
 
         self::assertSame(30000, $row['refunded_product_component_rupiah']);
         self::assertSame(10000, $row['refunded_service_component_rupiah']);
 
         self::assertSame(40000, $row['sparepart_cogs_rupiah']);
-        self::assertSame(40000, $row['sparepart_margin_rupiah']);
-        self::assertSame(70000, $row['total_package_gross_profit_rupiah']);
+        self::assertSame(10000, $row['sparepart_margin_rupiah']);
+        self::assertSame(38000, $row['total_package_gross_profit_rupiah']);
 
         self::assertArrayNotHasKey('cash_operational_profit_rupiah', $row);
     }

@@ -36,6 +36,10 @@ class ProductCatalogServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->singleton(
+            \App\Ports\Out\ProductCatalog\ProductMaintenancePort::class,
+            \App\Adapters\Out\ProductCatalog\DatabaseProductMaintenanceAdapter::class,
+        );
         $this->app->scoped(ProductChangeContext::class, fn (): ProductChangeContext => new ProductChangeContext());
 
         $this->app->singleton(MinSellingPricePolicy::class);

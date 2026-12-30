@@ -19,6 +19,9 @@ final class ClosedNoteFullRefundStoreStockInventoryLifecycleFeatureTest extends 
 
     public function test_refund_for_closed_store_stock_package_refunds_service_and_product_components_and_reverses_inventory(): void
     {
+        // Alternate workshop: accepted goods go back into stock.
+        $returns = new \App\Core\Payment\Policies\RefundPolicy(returnToStock: true);
+        $this->app->instance($returns::class, $returns);
         $user = $this->seedKasir();
         $this->seedClosedPaidStoreStockNote();
 
@@ -73,6 +76,9 @@ final class ClosedNoteFullRefundStoreStockInventoryLifecycleFeatureTest extends 
 
     public function test_selected_row_refund_for_closed_store_stock_note_includes_service_fee(): void
     {
+        // Alternate workshop: accepted goods go back into stock.
+        $returns = new \App\Core\Payment\Policies\RefundPolicy(returnToStock: true);
+        $this->app->instance($returns::class, $returns);
         $user = $this->seedKasir();
         $this->seedClosedPaidStoreStockNote();
 

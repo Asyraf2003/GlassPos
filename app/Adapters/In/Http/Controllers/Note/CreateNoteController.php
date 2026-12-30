@@ -49,9 +49,9 @@ final class CreateNoteController extends Controller
                 ])->withInput();
             }
 
-            $noteId = $this->extractNoteId($createResult->data());
+            $noteId = $createResult->data()['id'] ?? null;
 
-            if ($noteId === null) {
+            if (! is_string($noteId) || $noteId === '') {
                 $transactions->rollBack();
 
                 return back()->withErrors([
@@ -93,19 +93,5 @@ final class CreateNoteController extends Controller
         }
 
         return redirect()->route('cashier.notes.show', ['noteId' => $result->data()['note']['id']]);
-    }
-
-    /**
-     * @param array<string, mixed> $payload
-     */
-    private function extractNoteId(array $payload): ?string
-    {
-        $noteId = $payload['id'] ?? null;
-
-        if (! is_string($noteId) || $noteId === '') {
-            return null;
-        }
-
-        return $noteId;
     }
 }

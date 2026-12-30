@@ -76,14 +76,14 @@ final class CashierProtectedNoteRoutesAccessGuardFeatureTest extends TestCase
         ]);
     }
 
-    public function test_cashier_can_open_workspace_edit_for_refunded_note(): void
+    public function test_cashier_cannot_open_workspace_edit_for_refunded_note(): void
     {
         $user = $this->seedKasir();
         $this->seedServiceOnlyNote('note-refunded-edit', date('Y-m-d'), 'refunded');
 
         $this->actingAs($user)
             ->get(route('cashier.notes.workspace.edit', ['noteId' => 'note-refunded-edit']))
-            ->assertOk();
+            ->assertRedirect(route('cashier.notes.show', ['noteId' => 'note-refunded-edit']));
     }
 
     public function test_refunded_note_rejects_empty_revision(): void

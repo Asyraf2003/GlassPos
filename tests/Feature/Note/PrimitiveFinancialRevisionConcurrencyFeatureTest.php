@@ -53,7 +53,7 @@ final class PrimitiveFinancialRevisionConcurrencyFeatureTest extends TestCase
         $oldLine = (string) DB::table('work_item_store_stock_lines')->where('product_id', 'primitive-p')->value('id');
         $oldRow = (string) DB::table('work_item_store_stock_lines')->where('id', $oldLine)->value('work_item_id');
         $original = DB::table('inventory_movements')->where('source_type', 'work_item_store_stock_line')->orderBy('id')->get();
-        $payment = $this->primitivePayment('financial-race-payment', 73129, 'cash', 100003);
+        $payment = $this->primitivePayment('financial-race-payment', 252940, 'cash', 300003);
         $admin = $this->loginAsAuthorizedAdmin();
         $items = $refund ? array_values(array_slice($this->primitiveItems(), 1)) : $this->primitiveItems(70211);
         $revision = array_replace($this->primitiveWorkspace($items, 'financial-race-revision'), ['base_revision_id' => $base]);
@@ -131,18 +131,18 @@ final class PrimitiveFinancialRevisionConcurrencyFeatureTest extends TestCase
         self::assertSame(2, DB::table('note_revisions')->count());
         self::assertSame(1, DB::table('audit_outbox')->where('event_name', 'note_revision_created')->count());
         self::assertSame(1, DB::table('customer_payments')->count());
-        self::assertSame($refund ? 395933 : 73129, (int) DB::table('customer_payments')->sum('amount_rupiah'));
+        self::assertSame($refund ? 395933 : 252940, (int) DB::table('customer_payments')->sum('amount_rupiah'));
         self::assertSame($refund ? 1 : 0, DB::table('customer_refunds')->count());
         self::assertSame($refund ? 142539 : 0, (int) DB::table('refund_component_allocations')->sum('refunded_amount_rupiah'));
-        $this->assertDatabaseHas('note_history_projection', ['note_id' => $noteId, 'total_rupiah' => $refund ? 253394 : 402425, 'outstanding_rupiah' => $refund ? 0 : 329296]);
+        $this->assertDatabaseHas('note_history_projection', ['note_id' => $noteId, 'total_rupiah' => $refund ? 253394 : 402425, 'outstanding_rupiah' => $refund ? 0 : 149485]);
         self::assertSame($original->toJson(), DB::table('inventory_movements')->whereIn('id', $original->pluck('id'))->orderBy('id')->get()->toJson());
-        $this->assertDatabaseHas('product_inventory', ['product_id' => 'primitive-p', 'qty_on_hand' => $refund ? 17 : 14]);
+        $this->assertDatabaseHas('product_inventory', ['product_id' => 'primitive-p', 'qty_on_hand' => 14]);
         $this->assertDatabaseHas('product_inventory', ['product_id' => 'primitive-q', 'qty_on_hand' => 21]);
         $movements = DB::table('inventory_movements')->where('source_type', '<>', 'seed_fixture')->get();
-        self::assertCount($refund ? 5 : 6, $movements);
-        self::assertSame(1, $movements->where('source_id', $oldLine)->where('qty_delta', 3)->count(), 'Original product stock must be compensated exactly once.');
-        self::assertSame($refund ? 1 : 0, DB::table('inventory_movements')->where('reversal_source_id', $oldLine)->count());
-        self::assertSame($refund ? -23006 : -82169, (int) $movements->sum('total_cost_rupiah'));
+        self::assertCount($refund ? 4 : 6, $movements);
+        self::assertSame($refund ? 0 : 1, $movements->where('source_id', $oldLine)->where('qty_delta', 3)->count(), 'Only an edit returns original stock.');
+        self::assertSame(0, DB::table('inventory_movements')->where('reversal_source_id', $oldLine)->count());
+        self::assertSame(-82169, (int) $movements->sum('total_cost_rupiah'));
         self::assertSame(0, DB::table('note_revision_surplus_dispositions')->count());
         self::assertSame(0, DB::transactionLevel());
     }

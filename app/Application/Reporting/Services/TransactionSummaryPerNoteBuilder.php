@@ -41,6 +41,7 @@ final class TransactionSummaryPerNoteBuilder
                     $row['gross_transaction_rupiah'],
                     $row['allocated_payment_rupiah'],
                     $row['refunded_rupiah'],
+                    $row['outstanding_rupiah'] ?? null,
                 ),
                 $row['outstanding_rupiah'] ?? null,
             ),

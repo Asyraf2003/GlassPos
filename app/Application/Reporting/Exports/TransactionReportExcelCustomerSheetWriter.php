@@ -42,7 +42,7 @@ final class TransactionReportExcelCustomerSheetWriter
             'Kelebihan Bayar Sudah Dikembalikan',
             'Sisa Refund Belum Dibayar',
             'Uang Bersih Diterima',
-            'Sisa Tagihan Customer',
+            'Sisa Tagihan Pelanggan',
         ], $values);
 
         $this->tables->autosize($sheet, 10);

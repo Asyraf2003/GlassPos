@@ -19,6 +19,7 @@ final class NotePaymentSettlementPreviewResolver
         private readonly CustomerRefundReaderPort $refunds,
         private readonly NoteRevisionSurplusDispositionReaderPort $surplusDue,
         private readonly NoteRevisionSurplusRefundPaymentReaderPort $surplusPaid,
+        private readonly ?\App\Ports\Out\Payment\DepositPort $deposits = null,
     ) {
     }
 
@@ -38,7 +39,7 @@ final class NotePaymentSettlementPreviewResolver
             $this->surplusDue->sumActiveRefundDueAmountByNoteRootId($note->id()),
             $this->surplusPaid->sumActiveAmountByNoteRootId($note->id()),
         );
-        $netPaid = max(max($allocated, $grossPaid) - $refunded - $committedSurplus, 0);
+        $netPaid = max(max($allocated, $grossPaid) - $refunded - array_sum($this->deposits?->retained($note->id()) ?? []) - $committedSurplus, 0);
         $outstanding = max($grandTotal - $netPaid, 0);
 
         return Result::success([

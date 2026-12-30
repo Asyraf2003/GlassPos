@@ -18,7 +18,7 @@ final class SelectedNoteRowsRefundEligibilityGuard
      * @param  array<string, WorkItem>  $itemsById
      * @param  array<string, array<string, int>>  $settlements
      */
-    public function validate(array $selectedIds, array $itemsById, array $settlements): ?Result
+    public function validate(array $selectedIds, array $itemsById, array $settlements, array $preview = []): ?Result
     {
         foreach ($selectedIds as $rowId) {
             $item = $itemsById[$rowId] ?? null;
@@ -31,7 +31,7 @@ final class SelectedNoteRowsRefundEligibilityGuard
                 return Result::failure('Line yang sudah batal/refund tidak boleh dipilih lagi.', ['refund' => ['INVALID_SELECTED_ROWS']]);
             }
 
-            if (! $this->isOperationallyClose($item, $settlements[$rowId] ?? [])) {
+            if (! isset($preview[$rowId]) && ! $this->isOperationallyClose($item, $settlements[$rowId] ?? [])) {
                 return Result::failure('Line open/belum lunas tidak boleh direfund.', ['refund' => ['INVALID_SELECTED_ROWS']]);
             }
             if ($item->externalPurchaseLines() !== []) {

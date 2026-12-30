@@ -56,24 +56,24 @@ final class DetailRefundChoicesFeatureTest extends TestCase
         $this->refund($note, [$paid], [$paid => true])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('notes', ['id' => $note, 'total_rupiah' => 63719, 'note_state' => 'open']);
         $this->assertDatabaseHas('work_items', ['id' => $unpaid, 'status' => 'open']);
-        $this->assertDatabaseHas('product_inventory', ['product_id' => 'primitive-p', 'qty_on_hand' => 17]);
+        $this->assertDatabaseHas('product_inventory', ['product_id' => 'primitive-p', 'qty_on_hand' => 14]);
     }
 
-    public function test_package_refunds_service_and_product_and_returns_stock_only_when_chosen(): void
+    public function test_package_refunds_service_and_product_and_ignores_forged_return(): void
     {
         [$note, $rows] = $this->paidNote([2]);
         $this->refund($note, $rows, [$rows[0] => true])->assertSessionHasNoErrors();
         self::assertSame(99257, (int) DB::table('customer_refunds')->sum('amount_rupiah'));
         $this->assertDatabaseHas('refund_component_allocations', ['component_type' => 'service_fee', 'refunded_amount_rupiah' => 41983]);
         $this->assertDatabaseHas('refund_component_allocations', ['component_type' => 'service_store_stock_part', 'refunded_amount_rupiah' => 57274]);
-        $this->assertDatabaseHas('inventory_movements', ['source_type' => 'work_item_store_stock_line_reversal', 'qty_delta' => 2, 'unit_cost_rupiah' => 11503]);
+        $this->assertDatabaseMissing('inventory_movements', ['source_type' => 'work_item_store_stock_line_reversal', 'qty_delta' => 2, 'unit_cost_rupiah' => 11503]);
         $this->assertDatabaseHas('notes', ['id' => $note, 'total_rupiah' => 0, 'note_state' => 'refunded']);
     }
 
-    public function test_choices_are_required_scoped_and_included_in_semantic_replay(): void
+    public function test_invalid_values_are_rejected_and_replay_never_changes_stock(): void
     {
         [$note, $rows] = $this->paidNote([0]);
-        foreach ([[], ['foreign-row' => true], [$rows[0] => 'invalid']] as $choices) {
+        foreach ([[$rows[0] => 'invalid']] as $choices) {
             $this->refund($note, $rows, $choices)->assertSessionHasErrors();
             $this->assertDatabaseCount('customer_refunds', 0);
             $this->assertDatabaseHas('product_inventory', ['product_id' => 'primitive-p', 'qty_on_hand' => 14]);
@@ -98,10 +98,10 @@ final class DetailRefundChoicesFeatureTest extends TestCase
         $this->loginAsAuthorizedAdmin();
         $payload = $this->primitiveWorkspace([$this->primitiveItems()[1]], 'detail-after-refund');
         $payload['base_revision_id'] = $this->revisionBaseForTest($note);
-        $this->patch(route('admin.notes.workspace.update', ['noteId' => $note]), $payload)->assertSessionHasNoErrors();
+        $this->patch(route('admin.notes.workspace.update', ['noteId' => $note]), $payload)->assertSessionHasErrors();
         self::assertSame($stock, $this->primitiveRows('inventory_movements'));
         $this->assertDatabaseHas('product_inventory', ['product_id' => 'primitive-q', 'qty_on_hand' => 21]);
-        $this->assertDatabaseCount('note_revisions', 2);
+        $this->assertDatabaseCount('note_revisions', 1);
     }
 
     public function test_service_component_refund_keeps_paid_stock_component_collectible_balance_zero(): void

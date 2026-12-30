@@ -102,7 +102,7 @@ final class RecordClosedNoteRefundControllerFeatureTest extends TestCase
 
         self::assertSame(1, DB::table('customer_refunds')->count());
         self::assertSame(1, DB::table('refund_component_allocations')->count());
-        self::assertSame(1, DB::table('inventory_movements')
+        self::assertSame(0, DB::table('inventory_movements')
             ->where('source_type', 'work_item_store_stock_line_reversal')
             ->count());
         $this->assertDatabaseHas('idempotency_records', [

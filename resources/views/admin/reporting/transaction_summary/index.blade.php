@@ -89,7 +89,7 @@
 
     <div class="col-12 col-md-6 col-xl-2">
         <div class="card"><div class="card-body">
-            <div class="text-muted small">Sisa Tagihan Customer</div>
+            <div class="text-muted small">Sisa Tagihan Pelanggan</div>
             <div class="fs-5 fw-bold text-danger">Rp {{ number_format($summary['outstanding_rupiah'] ?? 0, 0, ',', '.') }}</div>
         </div></div>
     </div>
@@ -133,7 +133,7 @@
 
     <div class="col-12 col-md-6 col-xl-3">
         <div class="card"><div class="card-body">
-            <div class="text-muted small">Sisa Tagihan Customer</div>
+            <div class="text-muted small">Sisa Tagihan Pelanggan</div>
             <div class="fs-5 fw-bold text-danger">Rp {{ number_format($summary['outstanding_rupiah'] ?? 0, 0, ',', '.') }}</div>
         </div></div>
     </div>

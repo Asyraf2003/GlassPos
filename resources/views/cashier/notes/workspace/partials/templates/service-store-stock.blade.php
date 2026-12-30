@@ -40,7 +40,7 @@
                 <div class="workspace-search-results d-none" data-package-results></div>
             </div>
             <small class="workspace-search-hint" data-detail-only>Hanya paket aktif. Maksimal 3 sparepart per paket.</small>
-            <small class="text-danger d-none" data-package-error>Paket wajib dipilih.</small>
+            <small class="text-info d-none" data-package-error>Paket wajib dipilih.</small>
         </div>
 
         <div class="workspace-selected-card d-none" data-package-selected-section>
@@ -63,8 +63,8 @@
                 <input type="hidden" name="items[__INDEX__][product_lines][0][unit_price_rupiah]" value="" data-money-raw data-price-input>
                 <input type="hidden" name="items[__INDEX__][product_lines][0][qty]" value="1" data-qty-input>
                 <input type="hidden" value="" data-product-search>
-                <small class="text-danger d-none" data-stock-error>Qty melebihi stok tersedia.</small>
-                <small class="text-danger d-none" data-min-price-warning>Harga tidak boleh di bawah minimum.</small>
+                <small class="text-info d-none" data-stock-error>Qty melebihi stok tersedia.</small>
+                <small class="text-info d-none" data-min-price-warning>Harga tidak boleh di bawah minimum.</small>
                 <small class="text-muted d-none" data-stock-text>Stok tersedia: -</small>
                 <small class="text-muted d-none" data-min-price-text>Harga produk mengikuti katalog.</small>
             </div>
@@ -76,8 +76,8 @@
                     <input type="hidden" name="items[__INDEX__][product_lines][__PRODUCT_INDEX__][unit_price_rupiah]" value="" data-money-raw data-price-input>
                     <input type="hidden" name="items[__INDEX__][product_lines][__PRODUCT_INDEX__][qty]" value="1" data-qty-input>
                     <input type="hidden" value="" data-product-search>
-                    <small class="text-danger d-none" data-stock-error>Qty melebihi stok tersedia.</small>
-                    <small class="text-danger d-none" data-min-price-warning>Harga tidak boleh di bawah minimum.</small>
+                    <small class="text-info d-none" data-stock-error>Qty melebihi stok tersedia.</small>
+                    <small class="text-info d-none" data-min-price-warning>Harga tidak boleh di bawah minimum.</small>
                     <small class="text-muted d-none" data-stock-text>Stok tersedia: -</small>
                     <small class="text-muted d-none" data-min-price-text>Harga produk mengikuti katalog.</small>
                     <button type="button" class="d-none" data-remove-product-line>Hapus</button>

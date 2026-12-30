@@ -23,6 +23,7 @@ final class BuildCreateNoteRevisionSettlement
         private readonly NoteRevisionSurplusRefundPaymentReaderPort $surplusRefundPayments,
         private readonly NoteRevisionSurplusDispositionReaderPort $surplusDispositions,
         private readonly BuildNoteRevisionSettlement $builder,
+        private readonly ?\App\Ports\Out\Payment\DepositPort $deposits = null,
     ) {
     }
 
@@ -75,7 +76,7 @@ final class BuildCreateNoteRevisionSettlement
             $noteRevisionId,
             $noteRootId,
             $grossTotalRupiah,
-            $carryForwardPaid,
+            max(0, $carryForwardPaid - array_sum($this->deposits?->retained($noteRootId) ?? [])),
             $carryForwardRefunded,
             $createdAt,
         );

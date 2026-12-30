@@ -29,7 +29,10 @@ final class HistoricalPackageRevisionRowMapper
             $this->payloads->stockLineIds($payload),
         ));
         $refunds = $refundsByWorkItem[$workItemId] ?? ['product' => 0, 'service' => 0];
-        $margin = $parts - $cogs;
+        [$servicePrice, $packageProfit] = \App\Core\Reporting\PackageServiceShare::afterRefund(
+            $servicePrice, $packageProfit, $refunds['service'] + ($refunds['waived'] ?? 0),
+        );
+        $margin = $parts - $refunds['product'] - $cogs;
 
         return [
             'note_id' => (string) $row->note_id,

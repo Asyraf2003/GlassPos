@@ -23,6 +23,12 @@ final class PrimitiveInventoryRevisionRefundChainFeatureTest extends TestCase
 
     public function test_chain_d_exact_inventory_sources_costs_and_insufficient_stock_rollback(): void
     {
+        // Alternate workshop: accepted goods go back into stock.
+        $returns = new \App\Core\Payment\Policies\RefundPolicy(returnToStock: true);
+        $this->app->instance($returns::class, $returns);
+        // Alternate workshop: a small first deposit is accepted.
+        $policy = new \App\Core\Payment\Policies\DepositPolicy(coverProducts: false);
+        $this->app->instance($policy::class, $policy);
         $this->preparePrimitiveFixture();
         $cashier = $this->loginAsKasir();
         $payload = $this->primitiveWorkspace($this->primitiveItems(), 'chain-d-create');

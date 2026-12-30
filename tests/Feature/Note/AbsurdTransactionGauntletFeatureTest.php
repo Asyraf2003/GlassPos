@@ -39,6 +39,11 @@ final class AbsurdTransactionGauntletFeatureTest extends TestCase
 
     public function test_absurd_transaction_gauntlet_preserves_cross_domain_truth_end_to_end(): void
     {
+        $returns = new \App\Core\Payment\Policies\RefundPolicy(returnToStock: true, retainParts: false);
+        $this->app->instance($returns::class, $returns);
+        // Alternate workshop: a small first deposit is accepted.
+        $policy = new \App\Core\Payment\Policies\DepositPolicy(coverProducts: false);
+        $this->app->instance($policy::class, $policy);
         $admin = $this->loginAsAuthorizedAdmin();
         $actorId = (string) $admin->getAuthIdentifier();
 

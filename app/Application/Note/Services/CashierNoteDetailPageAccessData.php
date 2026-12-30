@@ -32,7 +32,7 @@ final readonly class CashierNoteDetailPageAccessData
             return false;
         }
 
-        return true;
+        return ! $note->isRefunded();
     }
 
     public function ensureCanView(string $noteId): bool

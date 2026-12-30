@@ -44,7 +44,7 @@
 
     const rows = () => Array.from(document.querySelectorAll('[data-refund-row="1"]'));
     const selectedIds = new Set();
-    const stockChoices = new Map();
+
 
     const readStoredSelections = () => {
       try {
@@ -94,8 +94,7 @@
     const stockReturnCount = () =>
       selectedRows().reduce((sum, row) => {
         const impact = parseRefundImpact(row);
-        return sum + (stockChoices.get(row.dataset.rowId) === '1'
-          ? parseNumber(impact.effect_summary?.stock_store_return_count) : 0);
+        return sum + parseNumber(impact.effect_summary?.stock_store_return_count);
       }, 0);
 
     const externalCount = () =>
@@ -107,7 +106,7 @@
     const hasReason = () => String(reasonInput.value || '').trim() !== '';
 
     const selectedStoreReturns = () =>
-      selectedRows().filter((row) => stockChoices.get(row.dataset.rowId) === '1').flatMap((row) => {
+      selectedRows().flatMap((row) => {
         const impact = parseRefundImpact(row);
         const items = Array.isArray(impact.store_returns) ? impact.store_returns : [];
 
@@ -161,15 +160,6 @@
             <div class="small text-muted">${escapeHtml(typeLabel)}</div>
             <div class="small text-muted">${escapeHtml(preview)}</div>
             <div class="small mt-2">Pengembalian uang: <strong>${refundable}</strong></div>
-            ${parseNumber(impact.effect_summary?.stock_store_return_count) > 0 ? `
-              <label class="form-label mt-2">Barang kembali ke stok toko?
-                <select class="form-select" name="stock_returns[${escapeHtml(row.dataset.rowId)}]"
-                  data-stock-choice="${escapeHtml(row.dataset.rowId)}" required>
-                  <option value="">Pilih keputusan stok</option>
-                  <option value="1" ${stockChoices.get(row.dataset.rowId) === '1' ? 'selected' : ''}>Ya, barang kembali</option>
-                  <option value="0" ${stockChoices.get(row.dataset.rowId) === '0' ? 'selected' : ''}>Tidak, barang tidak kembali</option>
-                </select>
-              </label>` : ''}
           </div>
         `;
       }).join('');
@@ -210,7 +200,7 @@
       const items = selectedExternalReturns();
 
       if (items.length === 0) {
-        container.innerHTML = '<div class="small text-muted">Tidak ada komponen luar yang dinetralkan.</div>';
+        container.innerHTML = '<div class="small text-muted">Tidak ada pembelian luar.</div>';
         return;
       }
 
@@ -251,10 +241,7 @@
       openButton.style.pointerEvents = hasSelection ? 'auto' : 'none';
       openButton.setAttribute('aria-disabled', hasSelection ? 'false' : 'true');
 
-      const choicesComplete = selectedRows().every((row) =>
-        parseNumber(parseRefundImpact(row).effect_summary?.stock_store_return_count) === 0
-        || ['0', '1'].includes(stockChoices.get(row.dataset.rowId)));
-      submitButton.disabled = !hasSelection || refundableTotal() <= 0 || !hasReason() || !choicesComplete;
+      submitButton.disabled = !hasSelection || !hasReason();
     };
 
     const syncSummary = () => {
@@ -284,9 +271,9 @@
         if (selectedRows().length === 0) {
           impactNode.textContent = 'Pilih rincian lebih dulu untuk melihat perkiraan hasil pengembalian dana.';
         } else if (refundableTotal() > 0) {
-          impactNode.textContent = `Perkiraan pengembalian uang ${format(refundableTotal())}. Dampak stok dan komponen luar mengikuti rincian yang dipilih.`;
+          impactNode.textContent = `Perkiraan pengembalian uang ${format(refundableTotal())}. Periksa jumlah sebelum menyimpan.`;
         } else {
-          impactNode.textContent = 'Rincian terpilih sudah tercatat, tetapi nominal pengembalian uang saat ini masih 0 pada kontrak backend yang aktif.';
+          impactNode.textContent = 'Servis dibatalkan. Tidak ada uang yang perlu dikembalikan.';
         }
       }
 
@@ -399,15 +386,8 @@
       persistSelections();
     });
 
-    form.addEventListener('input', (event) => {
-      if (!event.target.matches('[data-stock-choice]')) syncButton();
-    });
-    form.addEventListener('change', (event) => {
-      if (event.target.matches('[data-stock-choice]')) {
-        stockChoices.set(event.target.dataset.stockChoice, event.target.value);
-      }
-      syncAll();
-    });
+    form.addEventListener('input', syncButton);
+    form.addEventListener('change', syncAll);
 
     modalEl.addEventListener('hidden.bs.modal', () => {
       if (selectedRows().length === 0) {

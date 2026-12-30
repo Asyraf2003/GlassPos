@@ -26,6 +26,7 @@ final class UpdateTransactionWorkspaceHandler
         private readonly NoteWriterPort $noteWriter,
         private readonly UpdateTransactionWorkspaceWorkItemPersister $items,
         private readonly CreateTransactionWorkspaceInlinePaymentRecorder $payments,
+        private readonly \App\Ports\Out\ClockPort $clock,
         private readonly TransactionManagerPort $transactions,
         private readonly AuditLogPort $audit,
         private readonly UpdateTransactionWorkspaceResultBuilder $results,
@@ -42,16 +43,14 @@ final class UpdateTransactionWorkspaceHandler
      */
     public function handle(string $noteId, array $payload): Result
     {
-        $started = false;
+        $this->transactions->begin();
 
         try {
-            $this->transactions->begin();
-            $started = true;
-
             $this->guard->assertEditable($noteId);
-            $note = $this->notes->getById(trim($noteId));
+            $note = $this->notes->getByIdForUpdate(trim($noteId));
 
             if ($note === null) {
+                $this->transactions->rollBack();
                 return Result::failure('Nota tidak ditemukan.', ['note' => ['NOT_FOUND']]);
             }
 
@@ -63,7 +62,7 @@ final class UpdateTransactionWorkspaceHandler
             );
 
             $this->noteWriter->updateHeader($note);
-            $itemsCount = $this->items->persist($note, $payload['items'] ?? [], $note->transactionDate());
+            $itemsCount = $this->items->persist($note, $payload['items'] ?? [], $this->clock->now());
             $this->noteWriter->updateTotal($note);
 
             $paymentSummary = $this->payments->record($note, $payload['inline_payment'] ?? []);
@@ -79,15 +78,11 @@ final class UpdateTransactionWorkspaceHandler
 
             return $this->results->success($note, $paymentSummary);
         } catch (DomainException $e) {
-            if ($started) {
-                $this->transactions->rollBack();
-            }
+            $this->transactions->rollBack();
 
             return Result::failure($e->getMessage(), ['note' => ['INVALID_WORKSPACE_UPDATE']]);
         } catch (Throwable $e) {
-            if ($started) {
-                $this->transactions->rollBack();
-            }
+            $this->transactions->rollBack();
 
             throw $e;
         }

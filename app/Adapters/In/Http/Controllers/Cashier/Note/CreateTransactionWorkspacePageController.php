@@ -16,6 +16,7 @@ final class CreateTransactionWorkspacePageController extends Controller
 {
     public function __invoke(
         Request $request,
+        \App\Core\Payment\Policies\DepositPolicy $policy,
         CreateTransactionWorkspacePageDataBuilder $builder,
         CreateTransactionWorkspaceDraftPayloadLoader $draftPayloads,
         HandsetRequestDetector $devices,
@@ -65,6 +66,8 @@ final class CreateTransactionWorkspacePageController extends Controller
         $isHandset = $devices->isHandset($request);
 
         return view('cashier.notes.workspace.create', [
+            'dpFloor' => $policy->floor,
+            'dpCoversParts' => $policy->coverProducts,
             'formAction' => route($admin ? 'admin.notes.workspace.store' : 'notes.workspace.store'),
             'cancelAction' => route($area.'index'),
             'draftLoadEndpoint' => route($area.'workspace.draft.show'),

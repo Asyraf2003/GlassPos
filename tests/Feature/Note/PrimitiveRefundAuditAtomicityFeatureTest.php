@@ -30,6 +30,12 @@ final class PrimitiveRefundAuditAtomicityFeatureTest extends TestCase
 
     public function test_split_refund_requires_durable_capture_and_rolls_back_on_actual_writer_failure(): void
     {
+        // Alternate workshop: accepted goods go back into stock.
+        $returns = new \App\Core\Payment\Policies\RefundPolicy(returnToStock: true);
+        $this->app->instance($returns::class, $returns);
+        // Alternate workshop: a small first deposit is accepted.
+        $policy = new \App\Core\Payment\Policies\DepositPolicy(coverProducts: false);
+        $this->app->instance($policy::class, $policy);
         $this->preparePrimitiveFixture();
         $cashier = $this->loginAsKasir();
         $create = $this->primitiveWorkspace($this->primitiveItems(), 'audit-refund-create');
@@ -107,6 +113,12 @@ final class PrimitiveRefundAuditAtomicityFeatureTest extends TestCase
 
     public function test_direct_customer_refund_has_its_own_atomic_capture(): void
     {
+        // Alternate workshop: accepted goods go back into stock.
+        $returns = new \App\Core\Payment\Policies\RefundPolicy(returnToStock: true);
+        $this->app->instance($returns::class, $returns);
+        // Alternate workshop: a small first deposit is accepted.
+        $policy = new \App\Core\Payment\Policies\DepositPolicy(coverProducts: false);
+        $this->app->instance($policy::class, $policy);
         $this->preparePrimitiveFixture();
         $cashier = $this->loginAsKasir();
         $create = $this->primitiveWorkspace($this->primitiveItems(), 'audit-direct-create');

@@ -45,7 +45,21 @@ final class NoteDetailRevisionTimelineBuilder
 
     private function mapRevisionEntry(NoteRevision $revision, array $all): array
     {
+        $summary = $this->summaries->build($revision, $this->parents->resolve($revision, $all));
+        $changes = [];
+        foreach ($summary['removed_rows'] ?? [] as $removed) {
+            $changes[] = ['change' => 'removed', 'line' => $removed];
+        }
+        foreach ($summary['line_snapshot_rows'] ?? [] as $row) {
+            $changes[] = ['change' => !empty($row['added']) ? 'added' : 'same', 'line' => $row];
+        }
+
         return [
+            'automatic' => $revision->revisionNumber() === 1 && in_array($revision->reason(), [
+                'Bootstrap initial revision from transaction workspace create',
+                'Bootstrap initial revision from current root note state',
+            ], true),
+            'changes' => $changes,
             'revision_id' => $revision->id(),
             'revision_number' => $revision->revisionNumber(),
             'parent_revision_id' => $revision->parentRevisionId(),
@@ -57,7 +71,7 @@ final class NoteDetailRevisionTimelineBuilder
             'grand_total_rupiah' => $revision->grandTotalRupiah(),
             'line_count' => $revision->lineCount(),
             'created_at' => $revision->createdAt()->format('Y-m-d H:i:s'),
-            ...$this->summaries->build($revision, $this->parents->resolve($revision, $all)),
+            ...$summary,
         ];
     }
 

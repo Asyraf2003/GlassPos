@@ -20,17 +20,17 @@ final class CurrentRevisionLinePresentationSupport
     public function refundPreviewLabel(int $storeStockCount, int $externalPurchaseCount): string
     {
         if ($storeStockCount > 0 && $externalPurchaseCount > 0) {
-            return 'Uang balik mungkin, stok toko kembali, komponen luar dinetralkan.';
+            return 'Periksa jumlah uang yang dikembalikan.';
         }
 
         if ($storeStockCount > 0) {
-            return 'Pengembalian uang; pilih apakah barang kembali ke stok toko.';
+            return 'Barang akan kembali ke stok toko.';
         }
 
         if ($externalPurchaseCount > 0) {
-            return 'Uang balik mungkin, komponen luar tidak memicu stok toko.';
+            return 'Pembelian luar tidak mengubah stok toko.';
         }
 
-        return 'Pengembalian dana sederhana mengikuti uang yang memang sudah masuk.';
+        return 'Uang kembali sesuai pembayaran yang diterima.';
     }
 }

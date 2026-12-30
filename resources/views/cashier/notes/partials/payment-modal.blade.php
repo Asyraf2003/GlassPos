@@ -4,6 +4,7 @@
   id="note-payment-modal"
   tabindex="-1"
   aria-hidden="true"
+  data-minimum="{{ $note['minimum_dp'] ?? 0 }}"
   data-allow-partial="{{ ($note['can_show_partial_payment_action'] ?? false) ? '1' : '0' }}"
   data-default-mode="{{ ($note['can_show_partial_payment_action'] ?? false) ? 'partial' : 'full' }}"
 >
@@ -86,12 +87,12 @@
 
                 @if ($note['can_show_partial_payment_action'] ?? false)
                   <div class="border rounded p-3 mb-3" id="detail-payment-partial-panel">
-                    <label for="detail_payment_amount_paid_display" class="form-label">Nominal Bayar Sebagian</label>
+                    <label for="detail_payment_amount_paid_display" class="form-label">DP minimal Rp{{ number_format($note['minimum_dp'], 0, ',', '.') }}</label>
                     <input
                       type="text"
                       class="form-control"
                       id="detail_payment_amount_paid_display"
-                      value="{{ old('amount_paid') }}"
+                      value="{{ old('amount_paid', $note['minimum_dp']) }}"
                       placeholder="Contoh: 50.000"
                     >
                   </div>

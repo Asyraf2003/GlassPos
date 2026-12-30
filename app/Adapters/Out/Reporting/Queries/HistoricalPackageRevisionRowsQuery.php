@@ -23,11 +23,18 @@ final class HistoricalPackageRevisionRowsQuery
                 'historical_revision_numbers',
                 fn ($join) => $join->on('historical_revision_numbers.note_root_id', '=', 'notes.id'),
             )
-            ->join('note_revisions as revision', function ($join): void {
-                $join->on('revision.note_root_id', '=', 'notes.id')
-                    ->on('revision.revision_number', '=', 'historical_revision_numbers.revision_number');
-            })
+            ->join('note_revisions as revision', 'revision.note_root_id', '=', 'notes.id')
             ->join('note_revision_lines as revision_line', 'revision_line.note_revision_id', '=', 'revision.id')
+            ->whereColumn('revision.revision_number', '<=', 'historical_revision_numbers.revision_number')
+            ->where(function ($query) use ($to): void {
+                // Parts consumed by cancelled jobs still cost money after another line is edited.
+                $query->whereColumn('revision.revision_number', 'historical_revision_numbers.revision_number')
+                    ->orWhereExists(function ($cancelled) use ($to): void {
+                        $cancelled->selectRaw('1')->from('service_cancellations as sc')
+                            ->whereColumn('sc.work_item_id', 'revision_line.work_item_root_id')
+                            ->where('sc.cancelled_on', '<=', $to);
+                    });
+            })
             ->where('revision_line.transaction_type', 'service_with_store_stock_part')
             ->where('revision_line.status', '<>', 'canceled')
             ->whereBetween('revision.transaction_date', [$from, $to]);
