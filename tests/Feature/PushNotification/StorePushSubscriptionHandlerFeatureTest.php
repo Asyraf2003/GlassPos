@@ -6,6 +6,7 @@ namespace Tests\Feature\PushNotification;
 
 use App\Application\PushNotification\DTO\PushSubscriptionData;
 use App\Application\PushNotification\UseCases\StorePushSubscriptionHandler;
+use App\Core\Shared\Exceptions\DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -43,10 +44,10 @@ final class StorePushSubscriptionHandlerFeatureTest extends TestCase
 
     public function test_it_updates_existing_subscription_by_endpoint_hash(): void
     {
-        $firstUser = $this->loginAsAuthorizedAdmin();
+        $owner = $this->loginAsAuthorizedAdmin();
 
         app(StorePushSubscriptionHandler::class)->handle(new PushSubscriptionData(
-            userId: (int) $firstUser->getAuthIdentifier(),
+            userId: (int) $owner->getAuthIdentifier(),
             endpoint: 'https://push.example.test/send/reused',
             publicKey: 'public-key-old',
             authToken: 'auth-token-old',
@@ -54,10 +55,8 @@ final class StorePushSubscriptionHandlerFeatureTest extends TestCase
             userAgent: 'Old Browser',
         ));
 
-        $secondUser = $this->loginAsAuthorizedAdmin();
-
         app(StorePushSubscriptionHandler::class)->handle(new PushSubscriptionData(
-            userId: (int) $secondUser->getAuthIdentifier(),
+            userId: (int) $owner->getAuthIdentifier(),
             endpoint: 'https://push.example.test/send/reused',
             publicKey: 'public-key-new',
             authToken: 'auth-token-new',
@@ -67,7 +66,7 @@ final class StorePushSubscriptionHandlerFeatureTest extends TestCase
 
         $this->assertDatabaseCount('push_subscriptions', 1);
         $this->assertDatabaseHas('push_subscriptions', [
-            'user_id' => $secondUser->getAuthIdentifier(),
+            'user_id' => $owner->getAuthIdentifier(),
             'endpoint_hash' => hash('sha256', 'https://push.example.test/send/reused'),
             'public_key' => 'public-key-new',
             'auth_token' => 'auth-token-new',
@@ -76,6 +75,34 @@ final class StorePushSubscriptionHandlerFeatureTest extends TestCase
             'last_failure_status' => null,
             'last_failure_reason' => null,
         ]);
+    }
+
+    public function test_it_rejects_cross_user_takeover_of_active_subscription(): void
+    {
+        $firstUser = $this->loginAsAuthorizedAdmin();
+
+        app(StorePushSubscriptionHandler::class)->handle(new PushSubscriptionData(
+            userId: (int) $firstUser->getAuthIdentifier(),
+            endpoint: 'https://push.example.test/send/protected',
+            publicKey: 'public-key-old',
+            authToken: 'auth-token-old',
+            contentEncoding: 'aes128gcm',
+            userAgent: 'Owner Browser',
+        ));
+
+        $secondUser = $this->loginAsAuthorizedAdmin();
+
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('Endpoint push sedang terdaftar pada akun lain.');
+
+        app(StorePushSubscriptionHandler::class)->handle(new PushSubscriptionData(
+            userId: (int) $secondUser->getAuthIdentifier(),
+            endpoint: 'https://push.example.test/send/protected',
+            publicKey: 'public-key-hijack',
+            authToken: 'auth-token-hijack',
+            contentEncoding: 'aes128gcm',
+            userAgent: 'Hijacker Browser',
+        ));
     }
 
     public function test_it_reactivates_existing_expired_subscription_by_endpoint_hash(): void
