@@ -14,6 +14,12 @@ final class CreateTransactionWorkspacePartialTransferFeatureTest extends TestCas
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2026-03-15 10:00:00');
+    }
+
     public function test_cashier_can_store_workspace_with_selected_partial_transfer_payment_and_redirect_to_history(): void
     {
         $this->loginAsKasir();
