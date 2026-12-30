@@ -13,19 +13,23 @@ final class CreateTransactionWorkspaceNoteFactory
 {
     public function __construct(
         private readonly UuidPort $uuid,
+        private readonly ?CashierNoteCreationDateGuard $dateGuard = null,
     ) {
     }
 
     /**
      * @param array<string, mixed> $payload
      */
-    public function make(array $payload): Note
+    public function make(array $payload, ?string $actorId = null): Note
     {
+        $transactionDate = $this->parseDate($payload['transaction_date'] ?? null, 'Tanggal nota wajib valid dengan format Y-m-d.');
+        $this->dateGuard?->assertAllowed($actorId, $transactionDate);
+
         return Note::create(
             $this->uuid->generate(),
             $this->requiredString($payload['customer_name'] ?? null, 'Nama customer wajib diisi.'),
             $this->nullableString($payload['customer_phone'] ?? null),
-            $this->parseDate($payload['transaction_date'] ?? null, 'Tanggal nota wajib valid dengan format Y-m-d.'),
+            $transactionDate,
             $this->nullableString($payload['operational_note'] ?? null)
         );
     }

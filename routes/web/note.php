@@ -23,7 +23,6 @@ use App\Adapters\In\Http\Controllers\Note\AddNoteRowsController;
 use App\Adapters\In\Http\Controllers\Note\CancelNoteController;
 use App\Adapters\In\Http\Controllers\Note\CorrectPaidServiceOnlyWorkItemController;
 use App\Adapters\In\Http\Controllers\Note\CorrectPaidWorkItemStatusController;
-use App\Adapters\In\Http\Controllers\Note\CreateNoteController;
 use App\Adapters\In\Http\Controllers\Note\RecordClosedNoteRefundController;
 use App\Adapters\In\Http\Controllers\Note\RecordNotePaymentController;
 use App\Adapters\In\Http\Controllers\Note\RestoreCancelledNoteController;
@@ -36,8 +35,7 @@ use App\Adapters\In\Http\Middleware\Note\EnsureCashierNoteAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['web', 'transaction.entry'])->group(function (): void {
-    Route::post('/notes/create', CreateNoteController::class)->name('notes.create');
+Route::middleware(['web', 'auth', 'transaction.entry'])->group(function (): void {
     Route::post('/notes/workspace/store', StoreTransactionWorkspaceController::class)->name('notes.workspace.store');
 });
 

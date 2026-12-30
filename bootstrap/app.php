@@ -4,6 +4,7 @@ use App\Adapters\In\Http\Middleware\IdentityAccess\EnsureAdminPageAccess;
 use App\Adapters\In\Http\Middleware\IdentityAccess\EnsureCashierAreaAccess;
 use App\Adapters\In\Http\Middleware\IdentityAccess\EnsureTransactionEntryAllowed;
 use App\Adapters\In\Http\Middleware\IdentityAccess\ShareAppShellData;
+use App\Adapters\In\Http\Support\TrustedProxiesConfig;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -20,14 +21,18 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(
-            at: '*',
-            headers: Request::HEADER_X_FORWARDED_FOR
-                | Request::HEADER_X_FORWARDED_HOST
-                | Request::HEADER_X_FORWARDED_PORT
-                | Request::HEADER_X_FORWARDED_PROTO
-                | Request::HEADER_X_FORWARDED_PREFIX,
+        $trustedProxies = TrustedProxiesConfig::resolve(
+            $_ENV['TRUSTED_PROXIES'] ?? $_SERVER['TRUSTED_PROXIES'] ?? getenv('TRUSTED_PROXIES') ?: null,
         );
+
+        if ($trustedProxies !== null) {
+            $middleware->trustProxies(
+                at: $trustedProxies,
+                headers: Request::HEADER_X_FORWARDED_FOR
+                    | Request::HEADER_X_FORWARDED_PORT
+                    | Request::HEADER_X_FORWARDED_PROTO,
+            );
+        }
 
         $middleware->alias([
             'transaction.entry' => EnsureTransactionEntryAllowed::class,

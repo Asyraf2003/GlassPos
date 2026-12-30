@@ -13,9 +13,9 @@ final class CreateProductThresholdFeatureTest extends TestCase
 
     public function test_create_product_endpoint_rejects_when_only_reorder_point_is_filled(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
 
-        $response = $this->postJson('/product-catalog/products/create', [
+        $response = $this->post(route('admin.products.store'), [
             'kode_barang' => 'KB-010',
             'nama_barang' => 'Beat',
             'merek' => 'Federal',
@@ -25,7 +25,7 @@ final class CreateProductThresholdFeatureTest extends TestCase
             'critical_threshold_qty' => null,
         ]);
 
-        $response->assertStatus(422);
+        $response->assertSessionHasErrors('product');
 
         $this->assertDatabaseMissing('products', [
             'kode_barang' => 'KB-010',
@@ -36,9 +36,9 @@ final class CreateProductThresholdFeatureTest extends TestCase
 
     public function test_create_product_endpoint_rejects_when_critical_threshold_exceeds_reorder_point(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
 
-        $response = $this->postJson('/product-catalog/products/create', [
+        $response = $this->post(route('admin.products.store'), [
             'kode_barang' => 'KB-011',
             'nama_barang' => 'Scoopy',
             'merek' => 'Federal',
@@ -48,7 +48,7 @@ final class CreateProductThresholdFeatureTest extends TestCase
             'critical_threshold_qty' => 7,
         ]);
 
-        $response->assertStatus(422);
+        $response->assertSessionHasErrors('product');
 
         $this->assertDatabaseMissing('products', [
             'kode_barang' => 'KB-011',

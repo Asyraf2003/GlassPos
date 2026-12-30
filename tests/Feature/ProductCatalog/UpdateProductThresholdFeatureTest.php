@@ -14,7 +14,7 @@ final class UpdateProductThresholdFeatureTest extends TestCase
 
     public function test_update_product_endpoint_rejects_when_only_critical_threshold_is_filled(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
 
         DB::table('products')->insert([
             'id' => 'product-1',
@@ -25,7 +25,7 @@ final class UpdateProductThresholdFeatureTest extends TestCase
             'harga_jual' => 15000,
         ]);
 
-        $response = $this->postJson('/product-catalog/products/product-1/update', [
+        $response = $this->put(route('admin.products.update', ['productId' => 'product-1']), [
             'kode_barang' => 'KB-020',
             'nama_barang' => 'Supra',
             'merek' => 'Federal',
@@ -33,9 +33,10 @@ final class UpdateProductThresholdFeatureTest extends TestCase
             'harga_jual' => 15000,
             'reorder_point_qty' => null,
             'critical_threshold_qty' => 3,
+            'change_reason' => 'Uji threshold kritis tanpa reorder',
         ]);
 
-        $response->assertStatus(422);
+        $response->assertSessionHasErrors('product');
 
         $this->assertDatabaseHas('products', [
             'id' => 'product-1',
@@ -46,7 +47,7 @@ final class UpdateProductThresholdFeatureTest extends TestCase
 
     public function test_update_product_endpoint_rejects_when_critical_threshold_exceeds_reorder_point(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
 
         DB::table('products')->insert([
             'id' => 'product-1',
@@ -59,7 +60,7 @@ final class UpdateProductThresholdFeatureTest extends TestCase
             'critical_threshold_qty' => 3,
         ]);
 
-        $response = $this->postJson('/product-catalog/products/product-1/update', [
+        $response = $this->put(route('admin.products.update', ['productId' => 'product-1']), [
             'kode_barang' => 'KB-021',
             'nama_barang' => 'Vario',
             'merek' => 'Federal',
@@ -67,9 +68,10 @@ final class UpdateProductThresholdFeatureTest extends TestCase
             'harga_jual' => 17000,
             'reorder_point_qty' => 4,
             'critical_threshold_qty' => 6,
+            'change_reason' => 'Uji threshold kritis melebihi reorder',
         ]);
 
-        $response->assertStatus(422);
+        $response->assertSessionHasErrors('product');
 
         $this->assertDatabaseHas('products', [
             'id' => 'product-1',

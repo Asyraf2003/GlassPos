@@ -14,8 +14,8 @@ final class CreateProductFeatureTest extends TestCase
 
     public function test_create_product_endpoint_stores_new_product(): void
     {
-        $this->loginAsKasir();
-        $response = $this->postJson('/product-catalog/products/create', [
+        $this->loginAsAuthorizedAdmin();
+        $response = $this->post(route('admin.products.store'), [
             'kode_barang' => 'KB-001',
             'nama_barang' => 'Supra',
             'merek' => 'Federal',
@@ -23,7 +23,7 @@ final class CreateProductFeatureTest extends TestCase
             'harga_jual' => 15000,
         ]);
 
-        $response->assertOk();
+        $response->assertRedirect(route('admin.products.index'));
 
         $this->assertDatabaseHas('products', [
             'kode_barang' => 'KB-001',
@@ -36,7 +36,7 @@ final class CreateProductFeatureTest extends TestCase
 
     public function test_create_product_endpoint_rejects_duplicate_when_kode_barang_is_not_distinct_exception(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
         DB::table('products')->insert([
             'id' => 'product-1',
             'kode_barang' => null,
@@ -46,7 +46,7 @@ final class CreateProductFeatureTest extends TestCase
             'harga_jual' => 15000,
         ]);
 
-        $response = $this->postJson('/product-catalog/products/create', [
+        $response = $this->post(route('admin.products.store'), [
             'kode_barang' => null,
             'nama_barang' => 'Supra',
             'merek' => 'Federal',
@@ -54,14 +54,14 @@ final class CreateProductFeatureTest extends TestCase
             'harga_jual' => 16000,
         ]);
 
-        $response->assertStatus(422);
+        $response->assertSessionHasErrors('product');
 
         $this->assertDatabaseCount('products', 1);
     }
 
     public function test_create_product_endpoint_allows_same_nama_and_merek_when_kode_barang_exception_applies(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
         DB::table('products')->insert([
             'id' => 'product-1',
             'kode_barang' => 'KB-001',
@@ -71,7 +71,7 @@ final class CreateProductFeatureTest extends TestCase
             'harga_jual' => 15000,
         ]);
 
-        $response = $this->postJson('/product-catalog/products/create', [
+        $response = $this->post(route('admin.products.store'), [
             'kode_barang' => 'KB-002',
             'nama_barang' => 'Supra',
             'merek' => 'Federal',
@@ -79,7 +79,7 @@ final class CreateProductFeatureTest extends TestCase
             'harga_jual' => 17000,
         ]);
 
-        $response->assertOk();
+        $response->assertRedirect(route('admin.products.index'));
 
         $this->assertDatabaseHas('products', [
             'kode_barang' => 'KB-002',
@@ -92,8 +92,8 @@ final class CreateProductFeatureTest extends TestCase
 
     public function test_create_product_endpoint_validates_harga_jual_must_be_greater_than_zero(): void
     {
-        $this->loginAsKasir();
-        $response = $this->postJson('/product-catalog/products/create', [
+        $this->loginAsAuthorizedAdmin();
+        $response = $this->postJson(route('admin.products.store'), [
             'kode_barang' => 'KB-003',
             'nama_barang' => 'Vario',
             'merek' => 'Federal',

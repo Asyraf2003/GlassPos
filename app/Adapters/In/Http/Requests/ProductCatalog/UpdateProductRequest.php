@@ -28,7 +28,6 @@ final class UpdateProductRequest extends FormRequest
     public function rules(): array
     {
         $productId = $this->route('productId');
-        $changeReasonPresence = $this->routeIs('admin.products.update') ? 'required' : 'nullable';
 
         return [
             'kode_barang' => [
@@ -44,7 +43,7 @@ final class UpdateProductRequest extends FormRequest
             'harga_jual' => ['required', 'integer', 'min:1'],
             'reorder_point_qty' => ['nullable', 'integer', 'min:0'],
             'critical_threshold_qty' => ['nullable', 'integer', 'min:0'],
-            'change_reason' => [$changeReasonPresence, 'string', 'min:3', 'max:255'],
+            'change_reason' => ['required', 'string', 'min:3', 'max:255'],
         ];
     }
 

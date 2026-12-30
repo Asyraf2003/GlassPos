@@ -16,12 +16,12 @@ final class CreateSupplierInvoiceFeatureTest extends TestCase
 
     public function test_create_supplier_invoice_endpoint_auto_receives_by_default_and_updates_inventory_without_auto_recording_payment(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
 
         $this->seedMinimalProduct('product-1', 'KB-001', 'Supra', 'Federal', 100, 15000);
         $this->seedMinimalProduct('product-2', 'KB-002', 'Vario', 'Federal', 90, 17000);
 
-        $response = $this->postJson('/procurement/supplier-invoices/create', [
+        $response = $this->post(route('admin.procurement.supplier-invoices.store'), [
             'nomor_faktur' => ' INV-SUP-2026-0001 ',
             'nama_pt_pengirim' => '  PT Sumber Makmur  ',
             'tanggal_pengiriman' => '2026-03-12',
@@ -45,7 +45,7 @@ final class CreateSupplierInvoiceFeatureTest extends TestCase
             ],
         ]);
 
-        $response->assertOk();
+        $response->assertRedirect(route('admin.procurement.supplier-invoices.index'));
 
         $this->assertDatabaseHas('suppliers', [
             'nama_pt_pengirim' => 'PT Sumber Makmur',
@@ -200,12 +200,12 @@ final class CreateSupplierInvoiceFeatureTest extends TestCase
 
     public function test_create_supplier_invoice_endpoint_allocates_tax_to_landed_cost_and_inventory_costing(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
 
         $this->seedMinimalProduct('product-tax-1', 'TAX-001', 'Taxable One', 'Federal', 100, 15000);
         $this->seedMinimalProduct('product-tax-2', 'TAX-002', 'Taxable Two', 'Federal', 90, 17000);
 
-        $response = $this->postJson('/procurement/supplier-invoices/create', [
+        $response = $this->post(route('admin.procurement.supplier-invoices.store'), [
             'nomor_faktur' => 'INV-SUP-TAX-001',
             'nama_pt_pengirim' => 'PT Supplier Pajak',
             'tanggal_pengiriman' => '2026-03-12',
@@ -226,7 +226,7 @@ final class CreateSupplierInvoiceFeatureTest extends TestCase
             ],
         ]);
 
-        $response->assertOk();
+        $response->assertRedirect(route('admin.procurement.supplier-invoices.index'));
 
         $invoice = DB::table('supplier_invoices')
             ->where('nomor_faktur_normalized', 'inv-sup-tax-001')
@@ -290,10 +290,10 @@ final class CreateSupplierInvoiceFeatureTest extends TestCase
 
     public function test_create_supplier_invoice_endpoint_rejects_invalid_supplier_tax_input(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
         $this->seedMinimalProduct('product-tax-invalid-1', 'TAX-INV-001', 'Tax Invalid', 'Federal', 100, 15000);
 
-        $response = $this->postJson('/procurement/supplier-invoices/create', [
+        $response = $this->postJson(route('admin.procurement.supplier-invoices.store'), [
             'nomor_faktur' => 'INV-SUP-TAX-INVALID-001',
             'nama_pt_pengirim' => 'PT Supplier Pajak Invalid',
             'tanggal_pengiriman' => '2026-03-12',
@@ -318,10 +318,10 @@ final class CreateSupplierInvoiceFeatureTest extends TestCase
 
     public function test_create_supplier_invoice_endpoint_rejects_supplier_tax_allocation_that_breaks_unit_cost_invariant(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
         $this->seedMinimalProduct('product-tax-invalid-2', 'TAX-INV-002', 'Tax Invalid Unit Cost', 'Federal', 100, 15000);
 
-        $response = $this->postJson('/procurement/supplier-invoices/create', [
+        $response = $this->postJson(route('admin.procurement.supplier-invoices.store'), [
             'nomor_faktur' => 'INV-SUP-TAX-INVALID-002',
             'nama_pt_pengirim' => 'PT Supplier Pajak Invalid',
             'tanggal_pengiriman' => '2026-03-12',
@@ -346,9 +346,9 @@ final class CreateSupplierInvoiceFeatureTest extends TestCase
 
     public function test_create_supplier_invoice_endpoint_rejects_unknown_product(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
 
-        $response = $this->postJson('/procurement/supplier-invoices/create', [
+        $response = $this->post(route('admin.procurement.supplier-invoices.store'), [
             'nomor_faktur' => 'INV-SUP-2026-0002',
             'nama_pt_pengirim' => 'PT Sumber Makmur',
             'tanggal_pengiriman' => '2026-03-12',
@@ -362,7 +362,7 @@ final class CreateSupplierInvoiceFeatureTest extends TestCase
             ],
         ]);
 
-        $response->assertStatus(422);
+        $response->assertSessionHasErrors('supplier_invoice');
 
         $this->assertDatabaseCount('suppliers', 0);
         $this->assertDatabaseCount('supplier_invoices', 0);
@@ -380,10 +380,10 @@ final class CreateSupplierInvoiceFeatureTest extends TestCase
 
     public function test_create_supplier_invoice_endpoint_rejects_line_total_that_is_not_evenly_divisible_by_qty(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
         $this->seedMinimalProduct('product-1', 'KB-001', 'Supra', 'Federal', 100, 15000);
 
-        $response = $this->postJson('/procurement/supplier-invoices/create', [
+        $response = $this->post(route('admin.procurement.supplier-invoices.store'), [
             'nomor_faktur' => 'INV-SUP-2026-0003',
             'nama_pt_pengirim' => 'PT Sumber Makmur',
             'tanggal_pengiriman' => '2026-03-12',
@@ -401,7 +401,7 @@ final class CreateSupplierInvoiceFeatureTest extends TestCase
             ],
         ]);
 
-        $response->assertStatus(422);
+        $response->assertSessionHasErrors('supplier_invoice');
 
         $this->assertDatabaseCount('suppliers', 0);
         $this->assertDatabaseCount('supplier_invoices', 0);
@@ -419,11 +419,11 @@ final class CreateSupplierInvoiceFeatureTest extends TestCase
 
     public function test_create_supplier_invoice_endpoint_rejects_duplicate_line_no(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
         $this->seedMinimalProduct('product-1', 'KB-001', 'Supra', 'Federal', 100, 15000);
         $this->seedMinimalProduct('product-2', 'KB-002', 'Vario', 'Federal', 90, 17000);
 
-        $response = $this->postJson('/procurement/supplier-invoices/create', [
+        $response = $this->postJson(route('admin.procurement.supplier-invoices.store'), [
             'nomor_faktur' => 'INV-SUP-2026-0004',
             'nama_pt_pengirim' => 'PT Sumber Makmur',
             'tanggal_pengiriman' => '2026-03-12',
@@ -456,11 +456,11 @@ final class CreateSupplierInvoiceFeatureTest extends TestCase
 
     public function test_create_supplier_invoice_endpoint_can_disable_auto_receive_and_reuse_existing_supplier_without_auto_recording_payment(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
         $this->seedMinimalProduct('product-1', 'KB-001', 'Supra', 'Federal', 100, 15000);
         $this->seedMinimalSupplier('supplier-1', 'PT Sumber Makmur', 'pt sumber makmur');
 
-        $response = $this->postJson('/procurement/supplier-invoices/create', [
+        $response = $this->post(route('admin.procurement.supplier-invoices.store'), [
             'nomor_faktur' => 'INV-SUP-2026-0005',
             'nama_pt_pengirim' => '  pt   sumber    makmur ',
             'tanggal_pengiriman' => '2026-01-30',
@@ -479,7 +479,7 @@ final class CreateSupplierInvoiceFeatureTest extends TestCase
             ],
         ]);
 
-        $response->assertOk();
+        $response->assertRedirect(route('admin.procurement.supplier-invoices.index'));
 
         $this->assertDatabaseCount('suppliers', 1);
 

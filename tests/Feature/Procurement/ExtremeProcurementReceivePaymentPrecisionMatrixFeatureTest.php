@@ -16,12 +16,12 @@ final class ExtremeProcurementReceivePaymentPrecisionMatrixFeatureTest extends T
 
     public function test_receive_exact_remaining_quantity_after_previous_receipt_is_allowed(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
         $this->seedBaseProcurementState();
 
         $this->recordReceipt('2026-03-16', 6);
 
-        $response = $this->postJson('/procurement/supplier-invoices/invoice-1/receive', [
+        $response = $this->post(route('admin.procurement.supplier-invoices.receive', ['supplierInvoiceId' => 'invoice-1']), [
             'tanggal_terima' => '2026-03-17',
             'lines' => [[
                 'supplier_invoice_line_id' => 'invoice-line-1',
@@ -29,7 +29,7 @@ final class ExtremeProcurementReceivePaymentPrecisionMatrixFeatureTest extends T
             ]],
         ]);
 
-        $response->assertOk();
+        $response->assertRedirect()->assertSessionHasNoErrors();
 
         $this->assertDatabaseCount('supplier_receipts', 2);
         $this->assertDatabaseHas('product_inventory', [
@@ -45,12 +45,12 @@ final class ExtremeProcurementReceivePaymentPrecisionMatrixFeatureTest extends T
 
     public function test_receive_more_than_remaining_quantity_by_one_is_rejected(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
         $this->seedBaseProcurementState();
 
         $this->recordReceipt('2026-03-16', 9);
 
-        $response = $this->postJson('/procurement/supplier-invoices/invoice-1/receive', [
+        $response = $this->post(route('admin.procurement.supplier-invoices.receive', ['supplierInvoiceId' => 'invoice-1']), [
             'tanggal_terima' => '2026-03-17',
             'lines' => [[
                 'supplier_invoice_line_id' => 'invoice-line-1',
@@ -58,7 +58,7 @@ final class ExtremeProcurementReceivePaymentPrecisionMatrixFeatureTest extends T
             ]],
         ]);
 
-        $response->assertStatus(422);
+        $response->assertSessionHasErrors('supplier_receipt');
 
         $this->assertDatabaseCount('supplier_receipts', 1);
         $this->assertDatabaseHas('product_inventory', [
@@ -143,7 +143,7 @@ final class ExtremeProcurementReceivePaymentPrecisionMatrixFeatureTest extends T
 
     public function test_receive_and_payment_precision_keep_invoice_grain_reporting_consistent(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
         $this->seedBaseProcurementState();
         $this->recordReceipt('2026-03-16', 4);
 

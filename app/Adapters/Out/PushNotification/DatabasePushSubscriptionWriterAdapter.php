@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Adapters\Out\PushNotification;
 
 use App\Application\PushNotification\DTO\PushSubscriptionData;
+use App\Core\Shared\Exceptions\DomainException;
 use App\Ports\Out\PushNotification\PushSubscriptionWriterPort;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -18,9 +19,18 @@ final class DatabasePushSubscriptionWriterAdapter implements PushSubscriptionWri
         $authToken = $this->required($subscription->authToken, 'Auth token push wajib diisi.');
         $contentEncoding = $this->required($subscription->contentEncoding, 'Content encoding push wajib diisi.');
         $now = now()->format('Y-m-d H:i:s');
+        $endpointHash = hash('sha256', $endpoint);
+
+        $existing = DB::table('push_subscriptions')
+            ->where('endpoint_hash', $endpointHash)
+            ->first(['user_id', 'expired_at']);
+
+        if ($existing !== null && (int) $existing->user_id !== $subscription->userId && $existing->expired_at === null) {
+            throw new DomainException('Endpoint push sedang terdaftar pada akun lain.');
+        }
 
         DB::table('push_subscriptions')->updateOrInsert(
-            ['endpoint_hash' => hash('sha256', $endpoint)],
+            ['endpoint_hash' => $endpointHash],
             [
                 'user_id' => $subscription->userId,
                 'endpoint' => $endpoint,
@@ -33,7 +43,7 @@ final class DatabasePushSubscriptionWriterAdapter implements PushSubscriptionWri
                 'last_failure_status' => null,
                 'last_failure_reason' => null,
                 'updated_at' => $now,
-                'created_at' => DB::raw('COALESCE(created_at, '.$this->quotedNow($now).')'),
+                'created_at' => DB::raw('COALESCE(created_at, '.DB::getPdo()->quote($now).')'),
             ],
         );
     }
@@ -48,11 +58,8 @@ final class DatabasePushSubscriptionWriterAdapter implements PushSubscriptionWri
             ->delete();
     }
 
-    public function markExpiredByEndpoint(
-        string $endpoint,
-        ?int $failureStatus,
-        ?string $failureReason,
-    ): void {
+    public function markExpiredByEndpoint(string $endpoint, ?int $failureStatus, ?string $failureReason): void
+    {
         $normalizedEndpoint = $this->required($endpoint, 'Endpoint push wajib diisi.');
         $now = now()->format('Y-m-d H:i:s');
 
@@ -69,7 +76,6 @@ final class DatabasePushSubscriptionWriterAdapter implements PushSubscriptionWri
     private function required(string $value, string $message): string
     {
         $trimmed = trim($value);
-
         if ($trimmed === '') {
             throw new InvalidArgumentException($message);
         }
@@ -77,23 +83,10 @@ final class DatabasePushSubscriptionWriterAdapter implements PushSubscriptionWri
         return $trimmed;
     }
 
-    private function quotedNow(string $now): string
-    {
-        return DB::getPdo()->quote($now);
-    }
-
     private function shortReason(?string $reason): ?string
     {
-        if ($reason === null) {
-            return null;
-        }
+        $trimmed = $reason === null ? '' : trim($reason);
 
-        $trimmed = trim($reason);
-
-        if ($trimmed === '') {
-            return null;
-        }
-
-        return substr($trimmed, 0, 255);
+        return $trimmed === '' ? null : substr($trimmed, 0, 255);
     }
 }

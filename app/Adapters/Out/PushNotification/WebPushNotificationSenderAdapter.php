@@ -19,6 +19,8 @@ final class WebPushNotificationSenderAdapter implements PushNotificationSenderPo
         StoredPushSubscription $subscription,
         PushNotificationPayload $payload,
     ): PushNotificationSendResult {
+        PushEndpointPublicIpGuard::assertSafe($subscription->endpoint);
+
         $webPush = new WebPush([
             'VAPID' => [
                 'subject' => $this->requiredConfig('services.webpush.vapid_subject'),

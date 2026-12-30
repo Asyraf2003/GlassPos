@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Adapters\Out\Clock;
 
 use App\Ports\Out\ClockPort;
+use Carbon\CarbonImmutable;
 use DateTimeImmutable;
-use DateTimeZone;
 
 final class SystemClockAdapter implements ClockPort
 {
@@ -15,6 +15,6 @@ final class SystemClockAdapter implements ClockPort
         $configured = trim((string) config('app.timezone', 'Asia/Makassar'));
         $timezone = $configured !== '' ? $configured : 'Asia/Makassar';
 
-        return new DateTimeImmutable('now', new DateTimeZone($timezone));
+        return CarbonImmutable::now($timezone)->toDateTimeImmutable();
     }
 }
