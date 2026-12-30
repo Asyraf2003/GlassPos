@@ -25,6 +25,12 @@ final class EditTransactionWorkspaceRevisionPaymentCharacterizationTest extends 
     use RefreshDatabase;
     use SeedsMinimalNotePaymentFixture;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2026-06-11 10:00:00');
+    }
+
     public function test_current_behavior_edit_up_from_create_dp_replays_payment_to_replacement_components_and_records_underpaid(): void
     {
         $cashier = $this->seedActor('Kasir Batch 2 Edit Up', 'kasir-batch2-edit-up@example.test', 'kasir');
