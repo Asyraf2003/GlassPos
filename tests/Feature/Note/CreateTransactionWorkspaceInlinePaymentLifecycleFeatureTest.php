@@ -13,6 +13,12 @@ final class CreateTransactionWorkspaceInlinePaymentLifecycleFeatureTest extends 
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2026-05-24 10:00:00');
+    }
+
     public function test_create_workspace_service_only_full_cash_payment_builds_lifecycle_baseline_records(): void
     {
         $this->loginAsKasir();
