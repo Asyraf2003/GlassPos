@@ -97,6 +97,18 @@ if [[ -z "$(env_value DB_DATABASE)" || -z "$(env_value DB_USERNAME)" ]]; then
     echo "ERROR: DB_DATABASE dan DB_USERNAME pada $ENV_FILE wajib terisi." >&2
     exit 1
 fi
+if [[ "$(env_value SESSION_SECURE_COOKIE)" != "true" ]]; then
+    echo "ERROR: $ENV_FILE harus memiliki SESSION_SECURE_COOKIE=true untuk produksi HTTPS." >&2
+    exit 1
+fi
+if [[ "$(env_value SESSION_ENCRYPT)" != "true" ]]; then
+    echo "ERROR: $ENV_FILE harus memiliki SESSION_ENCRYPT=true untuk produksi." >&2
+    exit 1
+fi
+if [[ "$(env_value TRUSTED_PROXIES)" == "*" ]]; then
+    echo "ERROR: TRUSTED_PROXIES pada $ENV_FILE tidak boleh menggunakan wildcard '*'." >&2
+    exit 1
+fi
 if [[ -z "$(env_value WEBPUSH_VAPID_SUBJECT)" \
     || -z "$(env_value WEBPUSH_VAPID_PUBLIC_KEY)" \
     || -z "$(env_value WEBPUSH_VAPID_PRIVATE_KEY)" ]]; then
@@ -133,6 +145,10 @@ mkdir -p "$app_stage" "$public_stage"
 rsync -a ./ "$app_stage/" \
     --exclude "/.git/" \
     --exclude "/.github/" \
+    --exclude "/.wrangler/" \
+    --exclude "/internal/" \
+    --exclude "/tmp/" \
+    --exclude "/phpstan.neon" \
     --exclude "/.idea/" \
     --exclude "/.vscode/" \
     --exclude "/.zed/" \
@@ -194,11 +210,13 @@ sed "s/__APP_DIR_NAME__/$APP_DIR_NAME/g" \
 
 clear_token="$(php -r 'echo bin2hex(random_bytes(32));')"
 clear_token_hash="$(php -r 'echo hash("sha256", $argv[1]);' "$clear_token")"
+clear_expires_at="$(php -r 'echo time() + 3600;')"
 clear_file_name="clear-${clear_token_hash:0:16}.php"
 
 sed \
     -e "s/__APP_DIR_NAME__/$APP_DIR_NAME/g" \
     -e "s/__DEPLOY_TOKEN_HASH__/$clear_token_hash/g" \
+    -e "s/__DEPLOY_EXPIRES_AT__/$clear_expires_at/g" \
     deploy/cpanel/clear.php.template > "$public_stage/$clear_file_name"
 
 php -l "$public_stage/index.php" >/dev/null
@@ -246,10 +264,13 @@ bash scripts/verify-cpanel-package.sh \
     echo "Release SHA: $release_sha"
     echo "Extract the ZIP directly into the cPanel home directory."
     echo "Packaged environment: $APP_DIR_NAME/.env (copied from local $ENV_FILE; APP_VERSION/ASSET_VERSION stamped to Release SHA)."
-    echo "After extraction, open this one-time maintenance URL:"
-    echo "URL: $SITE_URL/$clear_file_name?token=$clear_token"
+    echo "After extraction, run the two-phase POST maintenance commands within 1 hour (token is sent in header, never query string):"
+    echo "Phase 1 (cache & OPcache reset):"
+    echo "  curl -fsS -X POST -H 'X-Deploy-Token: $clear_token' -H 'X-Deploy-Phase: reset' '$SITE_URL/$clear_file_name'"
+    echo "Phase 2 (migrate, optimize & self-delete):"
+    echo "  curl -fsS -X POST -H 'X-Deploy-Token: $clear_token' -H 'X-Deploy-Phase: maintain' '$SITE_URL/$clear_file_name'"
     echo "$clear_file_name clears pre-bootstrap caches, refreshes web OPcache when enabled, verifies private-R2 presigning,"
-    echo "then runs optimize:clear, migrate --force, optimize, and deletes itself after success."
+    echo "then runs optimize:clear, migrate --force, optimize, and deletes itself after success (or auto-removes after 1 hour)."
 } > "$setup_file"
 
 chmod 600 "$zip_file" "$setup_file"

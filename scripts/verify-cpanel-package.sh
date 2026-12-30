@@ -88,7 +88,7 @@ while IFS= read -r entry; do
     esac
 
     case "$entry" in
-        "$app_dir/.git/"*|"$app_dir/.github/"*|"$app_dir/tests/"*|"$app_dir/docs/"*|"$app_dir/mk/"*)
+        "$app_dir/.git/"*|"$app_dir/.github/"*|"$app_dir/.wrangler/"*|"$app_dir/internal/"*|"$app_dir/tests/"*|"$app_dir/docs/"*|"$app_dir/mk/"*)
             fail "folder development ikut ZIP: $entry"
             ;;
         "$app_dir/public/"*)
@@ -119,6 +119,15 @@ fi
 if grep -Fq "__DEPLOY_TOKEN_HASH__" "$clear_file"; then
     fail "placeholder token clear.php belum diganti"
 fi
+if grep -Fq "__DEPLOY_EXPIRES_AT__" "$clear_file"; then
+    fail "placeholder TTL clear.php belum diganti"
+fi
+if grep -Fq '$_GET[' "$clear_file"; then
+    fail "maintenance entry masih membaca parameter GET"
+fi
+if ! grep -Fq "HTTP_X_DEPLOY_TOKEN" "$clear_file"; then
+    fail "maintenance entry belum memverifikasi token via POST/header"
+fi
 if ! grep -Fq "usePublicPath(__DIR__)" "$index_file"; then
     fail "index.php belum menetapkan public path ke public_html"
 fi
@@ -128,7 +137,7 @@ fi
 if ! grep -Fq "glob(\$cacheDirectory.'/*.php')" "$clear_file"; then
     fail "maintenance entry belum menghapus cache Laravel sebelum bootstrap"
 fi
-if ! grep -Fq "opcache_reset" "$clear_file" || ! grep -Fq "phase=maintain" "$clear_file"; then
+if ! grep -Fq "opcache_reset" "$clear_file" || ! grep -Fq "maintain" "$clear_file"; then
     fail "maintenance entry belum memuat kontrak two-phase web OPcache reset"
 fi
 if ! grep -Fq "temporaryUploadUrl" "$clear_file" || ! grep -Fq "supplier-payment-proof-uploads/deploy-readiness/" "$clear_file"; then
@@ -146,6 +155,15 @@ if ! grep -Fxq "APP_ENV=production" "$env_file"; then
 fi
 if ! grep -Fxq "APP_DEBUG=false" "$env_file"; then
     fail ".env paket masih debug"
+fi
+if ! grep -Fxq "SESSION_SECURE_COOKIE=true" "$env_file"; then
+    fail ".env paket belum mengaktifkan SESSION_SECURE_COOKIE=true"
+fi
+if ! grep -Fxq "SESSION_ENCRYPT=true" "$env_file"; then
+    fail ".env paket belum mengaktifkan SESSION_ENCRYPT=true"
+fi
+if grep -Fxq "TRUSTED_PROXIES=*" "$env_file"; then
+    fail ".env paket memakai TRUSTED_PROXIES=* wildcard"
 fi
 if grep -Eq '^APP_KEY=$' "$env_file" || ! grep -Eq '^APP_KEY=.+$' "$env_file"; then
     fail "APP_KEY pada .env paket kosong"
