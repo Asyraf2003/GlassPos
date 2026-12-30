@@ -14,11 +14,16 @@ final class NoteRevisionHistoryCompletenessViewTest extends TestCase
         foreach ([4, 3, 2, 1] as $number) {
             $timeline[] = [
                 'revision_number' => $number,
+                'parent_number' => $number > 1 ? $number - 1 : null,
+                'automatic' => false,
                 'reason' => 'Historical reason '.$number,
-                'line_snapshot_rows' => [[
-                    'line_no' => 1,
-                    'label' => 'Historical service '.$number,
-                    'subtotal_rupiah' => $number * 10000,
+                'changes' => [[
+                    'change' => 'same',
+                    'line' => [
+                        'line_no' => 1,
+                        'label' => 'Historical service '.$number,
+                        'subtotal_rupiah' => $number * 10000,
+                    ],
                 ]],
             ];
         }
