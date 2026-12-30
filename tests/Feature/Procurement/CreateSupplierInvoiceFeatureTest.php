@@ -401,7 +401,7 @@ final class CreateSupplierInvoiceFeatureTest extends TestCase
             ],
         ]);
 
-        $response->assertSessionHasErrors('supplier_invoice');
+        $response->assertSessionHasErrors('tax_input');
 
         $this->assertDatabaseCount('suppliers', 0);
         $this->assertDatabaseCount('supplier_invoices', 0);
