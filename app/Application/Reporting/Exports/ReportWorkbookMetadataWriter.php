@@ -26,8 +26,8 @@ final class ReportWorkbookMetadataWriter
             ['Contract', ReportTemporalContext::description($report, $filters)],
         ];
         foreach ($rows as $index => $row) {
-            $sheet->setCellValueExplicit('A'.($index + 1), $row[0], DataType::TYPE_STRING);
-            $sheet->setCellValueExplicit('B'.($index + 1), (string) $row[1], DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('A'.($index + 1), ExcelCellValueSanitizer::sanitizeString((string) $row[0]), DataType::TYPE_STRING);
+            $sheet->setCellValueExplicit('B'.($index + 1), ExcelCellValueSanitizer::sanitizeString((string) $row[1]), DataType::TYPE_STRING);
         }
         $sheet->getColumnDimension('A')->setAutoSize(true);
         $sheet->getColumnDimension('B')->setWidth(90);
