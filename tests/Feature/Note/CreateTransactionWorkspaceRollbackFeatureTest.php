@@ -15,6 +15,12 @@ final class CreateTransactionWorkspaceRollbackFeatureTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2026-05-24 10:00:00');
+    }
+
     public function test_create_workspace_rolls_back_note_item_payment_allocation_projection_and_audit_when_inline_payment_audit_fails(): void
     {
         $this->loginAsKasir();
