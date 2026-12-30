@@ -140,7 +140,7 @@ final class ProductCreatePageFeatureTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Mode kembali ke nota aktif');
-        $response->assertSee('href="' . $returnTo . '"', false);
+        $response->assertSee('href="' . parse_url($returnTo, PHP_URL_PATH) . '"', false);
         $response->assertSee('Kembali ke Nota Pemasok');
     }
 
@@ -184,7 +184,7 @@ final class ProductCreatePageFeatureTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Mode kembali ke nota aktif');
-        $response->assertSee('href="' . $returnTo . '"', false);
+        $response->assertSee('href="' . parse_url($returnTo, PHP_URL_PATH) . '"', false);
         $response->assertSee('Kembali ke Nota Pemasok');
     }
 

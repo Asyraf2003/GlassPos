@@ -19,7 +19,7 @@ final class ReportWorkbookMetadataWriterTest extends TestCase
         app(ReportWorkbookMetadataWriter::class)->append($book, '=Report', 'Dataset', $filters);
         $metadata = $book->getSheetByName('Metadata');
         self::assertNotNull($metadata);
-        self::assertSame('=Report', $metadata->getCell('B1')->getValue());
+        self::assertSame("'=Report", $metadata->getCell('B1')->getValue());
         self::assertSame(DataType::TYPE_STRING, $metadata->getCell('B1')->getDataType());
         self::assertSame($filters, json_decode($metadata->getCell('B6')->getValue(), true, flags: JSON_THROW_ON_ERROR));
         self::assertSame(1, $book->getSheet(0)->getCell('B1')->getValue());

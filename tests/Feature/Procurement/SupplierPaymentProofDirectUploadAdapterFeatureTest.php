@@ -41,7 +41,10 @@ final class SupplierPaymentProofDirectUploadAdapterFeatureTest extends TestCase
         $disk->shouldReceive('temporaryUploadUrl')->once()->withArgs(
             function (string $actualPath, mixed $expiration, array $options) use ($path): bool {
                 self::assertSame($path, $actualPath);
-                self::assertSame(['ContentType' => 'application/pdf'], $options);
+                self::assertSame([
+                    'ContentType' => 'application/pdf',
+                    'ContentLength' => 2048,
+                ], $options);
                 self::assertSame(now()->addSeconds(900)->getTimestamp(), $expiration->getTimestamp());
 
                 return true;

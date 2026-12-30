@@ -13,6 +13,12 @@ final class CreateTransactionWorkspacePackageAllocationAuditFeatureTest extends 
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2026-03-15 10:00:00');
+    }
+
     public function test_package_auto_split_create_transaction_records_explicit_package_allocation_audit_payload(): void
     {
         $this->loginAsKasir();

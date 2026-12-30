@@ -13,6 +13,12 @@ final class CreateTransactionWorkspaceDefaultCustomerNameFeatureTest extends Tes
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2026-03-15 10:00:00');
+    }
+
     public function test_workspace_create_does_not_expose_global_note_count_as_default_customer_name(): void
     {
         $this->loginAsKasir();

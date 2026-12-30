@@ -13,6 +13,12 @@ final class CreateTransactionWorkspaceServiceStoreStockFeatureTest extends TestC
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2026-03-15 10:00:00');
+    }
+
     public function test_cashier_can_store_workspace_service_with_store_stock_payload_and_redirect_to_history(): void
     {
         $this->loginAsKasir();

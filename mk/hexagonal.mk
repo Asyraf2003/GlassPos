@@ -1,4 +1,4 @@
-.PHONY: dev lint fmt test test-compact test-unit test-domain test-feature test-report test-audit test-integration test-money test-stock test-arch audit-hex migrate rollback reset-db coverage ci check verify audit-lines audit-blade audit-contract
+.PHONY: dev lint fmt test test-compact test-unit test-domain test-feature test-report test-audit test-integration test-money test-stock test-arch audit-hex audit-security migrate rollback reset-db coverage ci check verify audit-lines audit-blade audit-contract
 
 dev:
 	php artisan serve
@@ -63,10 +63,13 @@ audit-lines:
 audit-blade:
 	@php scripts/audit-blade-no-php.php
 
-audit-contract: audit-lines audit-blade
+audit-security:
+	@php scripts/audit-security.php
+
+audit-contract: audit-lines audit-blade audit-security
 	@echo "Contract audit passed."
 
-check: audit-hex test
+check: audit-hex audit-security test
 
 # Gerbang Verifikasi Utama (Test + Lint + Contract Audit)
 verify: lint audit-contract test-frontend test-compact
