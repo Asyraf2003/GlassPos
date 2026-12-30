@@ -185,25 +185,25 @@ final class InventoryStockValueReportExcelExportFeatureTest extends TestCase
         $this->assertNotNull($snapshot);
         $this->assertNotNull($movement);
 
-        $this->assertSame('=1+1', $snapshot->getCell('A2')->getValue());
+        $this->assertSame("'=1+1", $snapshot->getCell('A2')->getValue());
         $this->assertSame(DataType::TYPE_STRING, $snapshot->getCell('A2')->getDataType());
 
-        $this->assertSame('=2+2', $snapshot->getCell('B2')->getValue());
+        $this->assertSame("'=2+2", $snapshot->getCell('B2')->getValue());
         $this->assertSame(DataType::TYPE_STRING, $snapshot->getCell('B2')->getDataType());
 
-        $this->assertSame('=3+3', $snapshot->getCell('C2')->getValue());
+        $this->assertSame("'=3+3", $snapshot->getCell('C2')->getValue());
         $this->assertSame(DataType::TYPE_STRING, $snapshot->getCell('C2')->getDataType());
 
-        $this->assertSame('=4+4', $snapshot->getCell('D2')->getValue());
+        $this->assertSame("'=4+4", $snapshot->getCell('D2')->getValue());
         $this->assertSame(DataType::TYPE_STRING, $snapshot->getCell('D2')->getDataType());
 
-        $this->assertSame('=1+1', $movement->getCell('A2')->getValue());
+        $this->assertSame("'=1+1", $movement->getCell('A2')->getValue());
         $this->assertSame(DataType::TYPE_STRING, $movement->getCell('A2')->getDataType());
 
-        $this->assertSame('=2+2', $movement->getCell('B2')->getValue());
+        $this->assertSame("'=2+2", $movement->getCell('B2')->getValue());
         $this->assertSame(DataType::TYPE_STRING, $movement->getCell('B2')->getDataType());
 
-        $this->assertSame('=3+3', $movement->getCell('C2')->getValue());
+        $this->assertSame("'=3+3", $movement->getCell('C2')->getValue());
         $this->assertSame(DataType::TYPE_STRING, $movement->getCell('C2')->getDataType());
 
         unlink($path);
