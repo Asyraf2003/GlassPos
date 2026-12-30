@@ -13,17 +13,20 @@ final class CpanelMaintenanceRuntimeContractTest extends TestCase
         $template = $this->contents('deploy/cpanel/clear.php.template');
         $cacheClear = strpos($template, "glob(\$cacheDirectory.'/*.php')");
         $opcacheReset = strpos($template, 'opcache_reset()');
-        $redirect = strpos($template, "'&phase=maintain'");
+        $phaseCheck = strpos($template, "if (\$phase !== 'maintain')");
         $bootstrap = strpos($template, "require \$appRoot.'/vendor/autoload.php'");
 
         self::assertIsInt($cacheClear);
         self::assertIsInt($opcacheReset);
-        self::assertIsInt($redirect);
+        self::assertIsInt($phaseCheck);
         self::assertIsInt($bootstrap);
         self::assertLessThan($bootstrap, $cacheClear);
         self::assertLessThan($bootstrap, $opcacheReset);
-        self::assertLessThan($bootstrap, $redirect);
+        self::assertLessThan($bootstrap, $phaseCheck);
         self::assertStringContainsString('Pre-bootstrap cache reset phase has not completed.', $template);
+        self::assertStringNotContainsString('$_GET[', $template);
+        self::assertStringContainsString('HTTP_X_DEPLOY_TOKEN', $template);
+        self::assertStringContainsString('__DEPLOY_EXPIRES_AT__', $template);
     }
 
     public function test_maintenance_uses_unique_entry_and_checks_private_r2_in_web_runtime(): void

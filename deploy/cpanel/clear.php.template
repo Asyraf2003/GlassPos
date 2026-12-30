@@ -9,12 +9,40 @@ use Symfony\Component\Console\Output\BufferedOutput;
 
 final class SafeMaintenanceException extends RuntimeException {}
 
-header('Content-Type: text/plain; charset=utf-8');
 header('X-Robots-Tag: noindex, nofollow, noarchive');
 header('Cache-Control: no-store, max-age=0');
+header('Referrer-Policy: no-referrer');
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
 
 $expectedTokenHash = '__DEPLOY_TOKEN_HASH__';
-$providedToken = (string) ($_GET['token'] ?? '');
+$expiresAt = (int) '__DEPLOY_EXPIRES_AT__';
+
+if ($expiresAt <= 0 || time() > $expiresAt) {
+    @unlink(__FILE__);
+    header('Content-Type: text/plain; charset=utf-8');
+    http_response_code(410);
+    exit("Expired maintenance entry removed.\n");
+}
+
+$method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+
+if ($method !== 'POST') {
+    header('Content-Type: text/html; charset=utf-8');
+    http_response_code(405);
+    header('Allow: POST');
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>GlassPos Maintenance</title></head><body>'
+        .'<form method="post" autocomplete="off">'
+        .'<label>Deploy Token: <input type="password" name="token" required></label>'
+        .'<input type="hidden" name="phase" value="reset">'
+        .'<button type="submit">Phase 1: Clear Cache &amp; Reset OPcache</button>'
+        .'</form></body></html>';
+    exit;
+}
+
+header('Content-Type: text/plain; charset=utf-8');
+
+$providedToken = (string) ($_SERVER['HTTP_X_DEPLOY_TOKEN'] ?? ($_POST['token'] ?? ''));
 
 if ($providedToken === '' || ! hash_equals($expectedTokenHash, hash('sha256', $providedToken))) {
     http_response_code(403);
@@ -25,6 +53,7 @@ $publicPath = __DIR__;
 $appRoot = dirname(__DIR__).'/__APP_DIR_NAME__';
 $cacheDirectory = $appRoot.'/bootstrap/cache';
 $phaseMarker = $cacheDirectory.'/.maintenance-'.$expectedTokenHash.'.phase';
+$phase = (string) ($_POST['phase'] ?? ($_SERVER['HTTP_X_DEPLOY_PHASE'] ?? 'reset'));
 $results = [];
 
 $record = static function (string $message) use (&$results): void {
@@ -66,7 +95,7 @@ try {
         $fail('Laravel bootstrap cache directory is not writable by PHP.');
     }
 
-    if ((string) ($_GET['phase'] ?? '') !== 'maintain') {
+    if ($phase !== 'maintain') {
         $cachedFiles = glob($cacheDirectory.'/*.php');
 
         if ($cachedFiles === false) {
@@ -84,16 +113,16 @@ try {
         }
 
         $resetOpcache();
-        header(
-            'Location: '.basename(__FILE__).'?token='.rawurlencode($providedToken).'&phase=maintain',
-            true,
-            303,
-        );
+        echo "PHASE 1 COMPLETE\n";
+        foreach ($results as $result) {
+            echo $result."\n";
+        }
+        echo "Run Phase 2 with POST phase=maintain (or X-Deploy-Phase: maintain) and the same token.\n";
         exit;
     }
 
     if (! is_file($phaseMarker)) {
-        $fail('Pre-bootstrap cache reset phase has not completed. Use the setup URL without a phase parameter.');
+        $fail('Pre-bootstrap cache reset phase has not completed. Run phase=reset via POST first.');
     }
 
     foreach ([$appRoot.'/vendor/autoload.php', $appRoot.'/bootstrap/app.php'] as $requiredPath) {
@@ -227,5 +256,5 @@ try {
     echo $exception instanceof SafeMaintenanceException
         ? $exception->getMessage()."\n"
         : "Unexpected maintenance failure (".$exception::class.").\n";
-    echo "The maintenance entry was kept so the setup URL can be retried after fixing the problem.\n";
+    echo "The maintenance entry was kept so the POST maintenance step can be retried before expiry.\n";
 }
