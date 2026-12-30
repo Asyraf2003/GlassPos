@@ -15,11 +15,11 @@ final class CreateSupplierInvoiceGrandTotalGuardFeatureTest extends TestCase
 
     public function test_create_supplier_invoice_rejects_overflowing_grand_total_even_when_auto_receive_is_disabled(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
         $this->seedMinimalProduct('product-1', 'KB-001', 'Supra', 'Federal', 100, 15000);
         $this->seedMinimalProduct('product-2', 'KB-002', 'Vario', 'Federal', 90, 17000);
 
-        $response = $this->postJson('/procurement/supplier-invoices/create', [
+        $response = $this->postJson(route('admin.procurement.supplier-invoices.store'), [
             'nomor_faktur' => 'INV-SUP-OVERFLOW-001',
             'nama_pt_pengirim' => 'PT Sumber Makmur',
             'tanggal_pengiriman' => '2026-03-12',

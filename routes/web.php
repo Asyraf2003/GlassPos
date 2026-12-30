@@ -21,5 +21,3 @@ require __DIR__.'/web/admin_reporting.php';
 require __DIR__.'/web/admin_audit_logs.php';
 
 require __DIR__.'/web/note.php';
-require __DIR__.'/web/product_catalog.php';
-require __DIR__.'/web/procurement.php';

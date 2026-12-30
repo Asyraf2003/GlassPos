@@ -41,7 +41,7 @@ final class SupplierReminderRecipientRoleFeatureTest extends TestCase
     public function test_subscription_status_is_account_scoped_read_only_and_expiration_aware(): void
     {
         $admin = $this->loginAsAuthorizedAdmin();
-        $endpoint = 'https://push.example.test/send/status-admin';
+        $endpoint = 'https://fcm.googleapis.com/fcm/send/status-admin';
         $payload = ['endpoint' => $endpoint, 'keys' => ['p256dh' => 'public-key', 'auth' => 'auth-token']];
         foreach ([1, 2] as $attempt) {
             $this->postJson(route('push-notifications.subscriptions.store'), $payload)->assertOk();

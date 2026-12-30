@@ -70,7 +70,7 @@ final class ExtremeReceiveRequestValidationMatrixFeatureTest extends TestCase
 
     private function seedBase(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
         $this->seedMinimalProduct('product-1', 'KB-001', 'Supra', 'Federal', 100, 15000);
         $this->seedMinimalSupplier('supplier-1', 'PT Sumber Makmur', 'pt sumber makmur');
         $this->seedMinimalSupplierInvoice('invoice-1', 'supplier-1', '2026-03-12', '2026-04-12', 100000);
@@ -99,7 +99,7 @@ final class ExtremeReceiveRequestValidationMatrixFeatureTest extends TestCase
 
         $payload = array_replace($payload, $overrides);
 
-        return $this->postJson('/procurement/supplier-invoices/invoice-1/receive', $payload);
+        return $this->postJson(route('admin.procurement.supplier-invoices.receive', ['supplierInvoiceId' => 'invoice-1']), $payload);
     }
 
     private function assertNoReceiptSideEffect(): void

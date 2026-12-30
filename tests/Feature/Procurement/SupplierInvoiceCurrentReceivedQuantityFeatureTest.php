@@ -41,10 +41,10 @@ final class SupplierInvoiceCurrentReceivedQuantityFeatureTest extends TestCase
         $id = $this->createInvoice([20], false);
         $this->assertCurrentQuantity($id, 0);
         $lineId = DB::table('supplier_invoice_lines')->where('supplier_invoice_id', $id)->value('id');
-        $this->postJson('/procurement/supplier-invoices/'.$id.'/receive', [
+        $this->post(route('admin.procurement.supplier-invoices.receive', ['supplierInvoiceId' => $id]), [
             'tanggal_terima' => '2026-03-13',
             'lines' => [['supplier_invoice_line_id' => $lineId, 'qty_diterima' => 2]],
-        ])->assertOk();
+        ])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertCurrentQuantity($id, 2);
         $this->revise($id, [25], 1);
         $this->assertCurrentQuantity($id, 7);
@@ -95,16 +95,16 @@ final class SupplierInvoiceCurrentReceivedQuantityFeatureTest extends TestCase
         foreach ($quantities as $index => $qty) {
             $this->seedMinimalProduct('product-'.$index, 'KB-'.$index, 'Barang '.$index, 'Federal', 100, 15000);
         }
-        $response = $this->postJson('/procurement/supplier-invoices/create', [
+        $this->post(route('admin.procurement.supplier-invoices.store'), [
             'nomor_faktur' => 'INV-CURRENT',
             'nama_pt_pengirim' => 'PT Current',
             'tanggal_pengiriman' => '2026-03-12',
             'tanggal_terima' => '2026-03-13',
             'auto_receive' => $autoReceive,
             'lines' => $this->lines($quantities),
-        ])->assertOk();
+        ])->assertRedirect(route('admin.procurement.supplier-invoices.index'))->assertSessionHasNoErrors();
 
-        return (string) $response->json('data.id');
+        return (string) DB::table('supplier_invoices')->where('nomor_faktur_normalized', 'inv-current')->value('id');
     }
 
     private function lines(array $quantities): array

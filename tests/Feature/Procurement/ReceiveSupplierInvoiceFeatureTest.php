@@ -16,7 +16,7 @@ final class ReceiveSupplierInvoiceFeatureTest extends TestCase
 
     public function test_receive_supplier_invoice_endpoint_stores_receipt_movements_and_updates_inventory_projection(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
         $this->seedMinimalProduct('product-1', 'KB-001', 'Supra', 'Federal', 100, 15000);
         $this->seedMinimalSupplier('supplier-1', 'PT Sumber Makmur', 'pt sumber makmur');
         $this->seedMinimalSupplierInvoice('invoice-1', 'supplier-1', '2026-03-12', '2026-04-12', 100000);
@@ -33,7 +33,7 @@ final class ReceiveSupplierInvoiceFeatureTest extends TestCase
             'inventory_value_rupiah' => 30000,
         ]);
 
-        $response = $this->postJson('/procurement/supplier-invoices/invoice-1/receive', [
+        $response = $this->post(route('admin.procurement.supplier-invoices.receive', ['supplierInvoiceId' => 'invoice-1']), [
             'tanggal_terima' => '2026-03-13',
             'lines' => [
                 [
@@ -43,7 +43,7 @@ final class ReceiveSupplierInvoiceFeatureTest extends TestCase
             ],
         ]);
 
-        $response->assertOk();
+        $response->assertRedirect()->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('supplier_receipts', [
             'supplier_invoice_id' => 'invoice-1',
@@ -94,9 +94,9 @@ final class ReceiveSupplierInvoiceFeatureTest extends TestCase
 
     public function test_receive_supplier_invoice_endpoint_rejects_unknown_supplier_invoice(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
 
-        $response = $this->postJson('/procurement/supplier-invoices/unknown-invoice/receive', [
+        $response = $this->post(route('admin.procurement.supplier-invoices.receive', ['supplierInvoiceId' => 'unknown-invoice']), [
             'tanggal_terima' => '2026-03-13',
             'lines' => [
                 [
@@ -106,7 +106,7 @@ final class ReceiveSupplierInvoiceFeatureTest extends TestCase
             ],
         ]);
 
-        $response->assertStatus(422);
+        $response->assertSessionHasErrors('supplier_receipt');
 
         $this->assertDatabaseCount('supplier_receipts', 0);
         $this->assertDatabaseCount('supplier_receipt_lines', 0);
@@ -117,7 +117,7 @@ final class ReceiveSupplierInvoiceFeatureTest extends TestCase
 
     public function test_receive_supplier_invoice_endpoint_rejects_line_that_does_not_belong_to_target_invoice(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
         $this->seedMinimalProduct('product-1', 'KB-001', 'Supra', 'Federal', 100, 15000);
         $this->seedMinimalSupplier('supplier-1', 'PT Sumber Makmur', 'pt sumber makmur');
 
@@ -126,7 +126,7 @@ final class ReceiveSupplierInvoiceFeatureTest extends TestCase
 
         $this->seedMinimalSupplierInvoiceLine('invoice-line-2', 'invoice-2', 'product-1', 5, 50000, 10000);
 
-        $response = $this->postJson('/procurement/supplier-invoices/invoice-1/receive', [
+        $response = $this->post(route('admin.procurement.supplier-invoices.receive', ['supplierInvoiceId' => 'invoice-1']), [
             'tanggal_terima' => '2026-03-13',
             'lines' => [
                 [
@@ -136,7 +136,7 @@ final class ReceiveSupplierInvoiceFeatureTest extends TestCase
             ],
         ]);
 
-        $response->assertStatus(422);
+        $response->assertSessionHasErrors('supplier_receipt');
 
         $this->assertDatabaseCount('supplier_receipts', 0);
         $this->assertDatabaseCount('supplier_receipt_lines', 0);
@@ -147,7 +147,7 @@ final class ReceiveSupplierInvoiceFeatureTest extends TestCase
 
     public function test_receive_supplier_invoice_endpoint_rejects_over_receive_after_previous_receipts(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
         $this->seedMinimalProduct('product-1', 'KB-001', 'Supra', 'Federal', 100, 15000);
         $this->seedMinimalSupplier('supplier-1', 'PT Sumber Makmur', 'pt sumber makmur');
         $this->seedMinimalSupplierInvoice('invoice-1', 'supplier-1', '2026-03-12', '2026-04-12', 100000);
@@ -156,7 +156,7 @@ final class ReceiveSupplierInvoiceFeatureTest extends TestCase
         $this->seedMinimalSupplierReceipt('receipt-1', 'invoice-1', '2026-03-13');
         $this->seedMinimalSupplierReceiptLine('receipt-line-1', 'receipt-1', 'invoice-line-1', 7);
 
-        $response = $this->postJson('/procurement/supplier-invoices/invoice-1/receive', [
+        $response = $this->post(route('admin.procurement.supplier-invoices.receive', ['supplierInvoiceId' => 'invoice-1']), [
             'tanggal_terima' => '2026-03-14',
             'lines' => [
                 [
@@ -166,7 +166,7 @@ final class ReceiveSupplierInvoiceFeatureTest extends TestCase
             ],
         ]);
 
-        $response->assertStatus(422);
+        $response->assertSessionHasErrors('supplier_receipt');
 
         $this->assertDatabaseCount('supplier_receipts', 1);
         $this->assertDatabaseCount('supplier_receipt_lines', 1);

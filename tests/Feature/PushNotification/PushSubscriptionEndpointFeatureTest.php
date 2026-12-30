@@ -16,7 +16,7 @@ final class PushSubscriptionEndpointFeatureTest extends TestCase
         $user = $this->loginAsAuthorizedAdmin();
 
         $response = $this->postJson(route('push-notifications.subscriptions.store'), [
-            'endpoint' => 'https://push.example.test/send/browser-1',
+            'endpoint' => 'https://fcm.googleapis.com/fcm/send/browser-1',
             'keys' => [
                 'p256dh' => 'public-key-browser-1',
                 'auth' => 'auth-token-browser-1',
@@ -33,8 +33,8 @@ final class PushSubscriptionEndpointFeatureTest extends TestCase
 
         $this->assertDatabaseHas('push_subscriptions', [
             'user_id' => $user->getAuthIdentifier(),
-            'endpoint_hash' => hash('sha256', 'https://push.example.test/send/browser-1'),
-            'endpoint' => 'https://push.example.test/send/browser-1',
+            'endpoint_hash' => hash('sha256', 'https://fcm.googleapis.com/fcm/send/browser-1'),
+            'endpoint' => 'https://fcm.googleapis.com/fcm/send/browser-1',
             'public_key' => 'public-key-browser-1',
             'auth_token' => 'auth-token-browser-1',
             'content_encoding' => 'aes128gcm',
@@ -45,7 +45,7 @@ final class PushSubscriptionEndpointFeatureTest extends TestCase
     {
         $this->loginAsAuthorizedAdmin();
 
-        $endpoint = 'https://push.example.test/send/browser-delete';
+        $endpoint = 'https://fcm.googleapis.com/fcm/send/browser-delete';
 
         $this->postJson(route('push-notifications.subscriptions.store'), [
             'endpoint' => $endpoint,
@@ -90,5 +90,43 @@ final class PushSubscriptionEndpointFeatureTest extends TestCase
             'keys.p256dh',
             'keys.auth',
         ]);
+    }
+
+    public function test_store_subscription_rejects_ssrf_and_non_allowlisted_endpoints(): void
+    {
+        $this->loginAsAuthorizedAdmin();
+
+        foreach ([
+            'http://127.0.0.1/internal',
+            'http://169.254.169.254/latest/meta-data/',
+            'https://evil.example.com/hook',
+        ] as $endpoint) {
+            $this->postJson(route('push-notifications.subscriptions.store'), [
+                'endpoint' => $endpoint,
+                'keys' => [
+                    'p256dh' => 'public-key-ssrf',
+                    'auth' => 'auth-token-ssrf',
+                ],
+            ])->assertUnprocessable()->assertJsonValidationErrors(['endpoint']);
+        }
+    }
+
+    public function test_store_subscription_blocks_cross_user_takeover_of_active_endpoint(): void
+    {
+        $this->loginAsAuthorizedAdmin();
+        $endpoint = 'https://fcm.googleapis.com/fcm/send/shared-device-1';
+        $payload = [
+            'endpoint' => $endpoint,
+            'keys' => [
+                'p256dh' => 'public-key-owner',
+                'auth' => 'auth-token-owner',
+            ],
+            'contentEncoding' => 'aes128gcm',
+        ];
+
+        $this->postJson(route('push-notifications.subscriptions.store'), $payload)->assertOk();
+
+        $this->loginAsKasir();
+        $this->postJson(route('push-notifications.subscriptions.store'), $payload)->assertForbidden();
     }
 }

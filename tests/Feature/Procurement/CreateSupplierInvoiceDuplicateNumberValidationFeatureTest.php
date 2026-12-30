@@ -16,7 +16,7 @@ final class CreateSupplierInvoiceDuplicateNumberValidationFeatureTest extends Te
 
     public function test_create_supplier_invoice_endpoint_rejects_duplicate_nomor_faktur_when_active_invoice_exists(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
         $this->seedMinimalProduct('product-1', 'KB-001', 'Supra', 'Federal', 100, 15000);
         $this->seedMinimalSupplier('supplier-1', 'PT Sumber Makmur', 'pt sumber makmur');
 
@@ -27,7 +27,7 @@ final class CreateSupplierInvoiceDuplicateNumberValidationFeatureTest extends Te
             voidedAt: null,
         );
 
-        $response = $this->postJson('/procurement/supplier-invoices/create', [
+        $response = $this->postJson(route('admin.procurement.supplier-invoices.store'), [
             'nomor_faktur' => ' inv-sup-001 ',
             'nama_pt_pengirim' => 'PT Sumber Makmur',
             'tanggal_pengiriman' => '2026-03-12',
@@ -59,7 +59,7 @@ final class CreateSupplierInvoiceDuplicateNumberValidationFeatureTest extends Te
 
     public function test_create_supplier_invoice_endpoint_allows_reusing_nomor_faktur_when_existing_invoice_is_voided(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
         $this->seedMinimalProduct('product-1', 'KB-001', 'Supra', 'Federal', 100, 15000);
         $this->seedMinimalSupplier('supplier-1', 'PT Sumber Makmur', 'pt sumber makmur');
 
@@ -70,7 +70,7 @@ final class CreateSupplierInvoiceDuplicateNumberValidationFeatureTest extends Te
             voidedAt: '2026-03-15 10:00:00',
         );
 
-        $response = $this->postJson('/procurement/supplier-invoices/create', [
+        $response = $this->post(route('admin.procurement.supplier-invoices.store'), [
             'nomor_faktur' => 'INV-SUP-001',
             'nama_pt_pengirim' => 'PT Sumber Makmur',
             'tanggal_pengiriman' => '2026-03-12',
@@ -84,7 +84,7 @@ final class CreateSupplierInvoiceDuplicateNumberValidationFeatureTest extends Te
             ],
         ]);
 
-        $response->assertOk();
+        $response->assertRedirect(route('admin.procurement.supplier-invoices.index'));
 
         self::assertSame(
             2,

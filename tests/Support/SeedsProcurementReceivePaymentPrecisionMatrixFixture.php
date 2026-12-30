@@ -77,13 +77,13 @@ trait SeedsProcurementReceivePaymentPrecisionMatrixFixture
 
     private function recordReceipt(string $date, int $qty): void
     {
-        $this->postJson('/procurement/supplier-invoices/invoice-1/receive', [
+        $this->post(route('admin.procurement.supplier-invoices.receive', ['supplierInvoiceId' => 'invoice-1']), [
             'tanggal_terima' => $date,
             'lines' => [[
                 'supplier_invoice_line_id' => 'invoice-line-1',
                 'qty_diterima' => $qty,
             ]],
-        ])->assertOk();
+        ])->assertRedirect()->assertSessionHasNoErrors();
     }
 
     private function payableRows(): array

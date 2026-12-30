@@ -16,10 +16,10 @@ final class CreateSupplierInvoiceTaxRoundingResidueFeatureTest extends TestCase
 
     public function test_confirmed_tax_rounding_residue_is_persisted_explicitly(): void
     {
-        $this->loginAsKasir();
+        $this->loginAsAuthorizedAdmin();
         $this->seedMinimalProduct('product-tax-rounding-1', 'TR-001', 'Tax Rounding', 'Federal', 90, 15000);
 
-        $response = $this->postJson('/procurement/supplier-invoices/create', [
+        $response = $this->post(route('admin.procurement.supplier-invoices.store'), [
             'nomor_faktur' => 'INV-SUP-TAX-ROUNDING-001',
             'nama_pt_pengirim' => 'PT Supplier Rounding',
             'tanggal_pengiriman' => '2026-03-12',
@@ -35,7 +35,7 @@ final class CreateSupplierInvoiceTaxRoundingResidueFeatureTest extends TestCase
             ],
         ]);
 
-        $response->assertOk();
+        $response->assertRedirect(route('admin.procurement.supplier-invoices.index'));
 
         $invoice = DB::table('supplier_invoices')
             ->where('nomor_faktur_normalized', 'inv-sup-tax-rounding-001')

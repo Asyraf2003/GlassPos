@@ -21,6 +21,8 @@ use Illuminate\Support\ServiceProvider;
 class IdentityAccessServiceProvider extends ServiceProvider
 {
     private const LOGIN_MAX_ATTEMPTS_PER_MINUTE = 5;
+    private const LOGIN_MAX_ATTEMPTS_PER_IP_PER_MINUTE = 15;
+    private const LOGIN_MAX_ATTEMPTS_PER_EMAIL_PER_MINUTE = 10;
 
     public function register(): void
     {
@@ -39,19 +41,26 @@ class IdentityAccessServiceProvider extends ServiceProvider
     {
         RateLimiter::for(
             'web-login',
-            fn (Request $request): Limit => Limit::perMinute(self::LOGIN_MAX_ATTEMPTS_PER_MINUTE)
-                ->by($this->loginRateLimiterKey($request))
+            function (Request $request): array {
+                $email = $this->normalizedLoginEmail($request);
+                $ip = $request->ip() ?? 'unknown-ip';
+
+                return [
+                    Limit::perMinute(self::LOGIN_MAX_ATTEMPTS_PER_MINUTE)
+                        ->by('login:email-ip:'.$email.'|'.$ip),
+                    Limit::perMinute(self::LOGIN_MAX_ATTEMPTS_PER_IP_PER_MINUTE)
+                        ->by('login:ip:'.$ip),
+                    Limit::perMinute(self::LOGIN_MAX_ATTEMPTS_PER_EMAIL_PER_MINUTE)
+                        ->by('login:email:'.$email),
+                ];
+            },
         );
     }
 
-    private function loginRateLimiterKey(Request $request): string
+    private function normalizedLoginEmail(Request $request): string
     {
         $email = mb_strtolower(trim((string) $request->input('email')));
 
-        if ($email === '') {
-            $email = 'missing-email';
-        }
-
-        return $email.'|'.($request->ip() ?? 'unknown-ip');
+        return $email === '' ? 'missing-email' : $email;
     }
 }
