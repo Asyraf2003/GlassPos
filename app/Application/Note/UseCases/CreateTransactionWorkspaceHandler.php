@@ -51,7 +51,7 @@ final class CreateTransactionWorkspaceHandler
             $this->idempotency->start($payload);
 
             $actorId = is_string($payload['_actor_id'] ?? null) ? trim($payload['_actor_id']) : null;
-            $note = $this->noteFactory->make((array) ($payload['note'] ?? []), $actorId);
+            $note = $this->noteFactory->make((array) ($payload['note'] ?? []), $actorId, $sourceChannel !== 'seed');
             $this->notes->create($note);
 
             $persistedItems = $this->items->persist($note, $payload['items'] ?? [], actorId: $actorId, sourceChannel: $sourceChannel);
