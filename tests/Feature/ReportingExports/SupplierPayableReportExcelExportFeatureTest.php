@@ -142,10 +142,10 @@ final class SupplierPayableReportExcelExportFeatureTest extends TestCase
         $this->assertNotNull($detail);
         $this->assertNotNull($supplier);
 
-        $this->assertSame('=2+2', $detail->getCell('B2')->getValue());
+        $this->assertSame("'=2+2", $detail->getCell('B2')->getValue());
         $this->assertSame(DataType::TYPE_STRING, $detail->getCell('B2')->getDataType());
 
-        $this->assertSame('=1+1', $detail->getCell('C2')->getValue());
+        $this->assertSame("'=1+1", $detail->getCell('C2')->getValue());
         $this->assertSame(DataType::TYPE_STRING, $detail->getCell('C2')->getDataType());
 
         $this->assertSame('supplier-1', $supplier->getCell('A2')->getValue());
