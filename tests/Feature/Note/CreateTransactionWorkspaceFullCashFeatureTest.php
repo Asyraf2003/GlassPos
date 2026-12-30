@@ -13,6 +13,12 @@ final class CreateTransactionWorkspaceFullCashFeatureTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2026-03-15 10:00:00');
+    }
+
     public function test_cashier_can_store_workspace_with_full_cash_payment_and_redirect_to_history(): void
     {
         $this->loginAsKasir();
