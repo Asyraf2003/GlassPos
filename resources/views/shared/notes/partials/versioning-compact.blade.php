@@ -16,9 +16,9 @@
       </summary>
 
       <div class="note-detail-version-summary">
-        @if ($entry['parent_number'])
+        @if (!empty($entry['parent_number']))
           <strong>Perubahan dari v{{ $entry['parent_number'] }}</strong>
-        @elseif ($entry['revision_number'] === 1)
+        @elseif (($entry['revision_number'] ?? null) === 1)
           <strong>Nota awal</strong>
         @else
           <strong>Versi pembanding tidak tersedia</strong>
@@ -27,9 +27,9 @@
           @if (!empty($entry['customer_phone'])) · {{ $entry['customer_phone'] }} @endif
           @if (!empty($entry['transaction_date'])) · {{ \App\Support\ViewDateFormatter::display($entry['transaction_date']) }} @endif
         </div>
-        @if ($entry['automatic'])
+        @if (!empty($entry['automatic']))
           <div>Versi awal dibuat otomatis oleh sistem.</div>
-        @elseif ($entry['reason'] !== null && $entry['reason'] !== '')
+        @elseif (!empty($entry['reason']))
           <div><strong>Alasan:</strong> {{ $entry['reason'] }}</div>
         @endif
       </div>
