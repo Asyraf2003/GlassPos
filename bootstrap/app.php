@@ -4,6 +4,7 @@ use App\Adapters\In\Http\Middleware\IdentityAccess\EnsureAdminPageAccess;
 use App\Adapters\In\Http\Middleware\IdentityAccess\EnsureCashierAreaAccess;
 use App\Adapters\In\Http\Middleware\IdentityAccess\EnsureTransactionEntryAllowed;
 use App\Adapters\In\Http\Middleware\IdentityAccess\ShareAppShellData;
+use App\Adapters\In\Http\Middleware\Security\ApplySecurityHeaders;
 use App\Adapters\In\Http\Support\TrustedProxiesConfig;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
@@ -33,6 +34,8 @@ return Application::configure(basePath: dirname(__DIR__))
                     | Request::HEADER_X_FORWARDED_PROTO,
             );
         }
+
+        $middleware->append(ApplySecurityHeaders::class);
 
         $middleware->alias([
             'transaction.entry' => EnsureTransactionEntryAllowed::class,

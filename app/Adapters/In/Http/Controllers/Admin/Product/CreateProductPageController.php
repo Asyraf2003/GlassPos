@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adapters\In\Http\Controllers\Admin\Product;
 
+use App\Adapters\In\Http\Support\SafeReturnToUrl;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -21,24 +22,11 @@ final class CreateProductPageController extends Controller
 
     private function resolveReturnTo(mixed $value): ?string
     {
-        if (! is_string($value)) {
-            return null;
-        }
-
-        $trimmed = trim($value);
-
-        if ($trimmed === '') {
-            return null;
-        }
-
-        $allowedAbsolute = route('admin.procurement.supplier-invoices.create');
-        $allowedRelative = route('admin.procurement.supplier-invoices.create', [], false);
-
-        if (str_starts_with($trimmed, $allowedAbsolute) || str_starts_with($trimmed, $allowedRelative)) {
-            return $trimmed;
-        }
-
-        return null;
+        return SafeReturnToUrl::resolve(
+            $value,
+            route('admin.procurement.supplier-invoices.create'),
+            route('admin.procurement.supplier-invoices.create', [], false),
+        );
     }
 
     private function resolveNullableString(mixed $value): ?string

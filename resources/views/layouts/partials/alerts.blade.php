@@ -30,6 +30,8 @@
     }
 
     const supportWhatsappUrl = 'https://wa.me/628xxxxxxxxxx?text=Halo%20saya%20butuh%20bantuan';
+    const swalStyleUrl = "{{ asset('assets/extensions/sweetalert2/sweetalert2.min.css') }}?v={{ config('app.asset_version') }}";
+    const swalScriptUrl = "{{ asset('assets/extensions/sweetalert2/sweetalert2.min.js') }}?v={{ config('app.asset_version') }}";
 
     const ensureSweetAlertStyle = () => {
         if (document.querySelector('link[data-swal2-style="1"]')) {
@@ -38,7 +40,7 @@
 
         const link = document.createElement('link');
         link.rel = 'stylesheet';
-        link.href = 'https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css';
+        link.href = swalStyleUrl;
         link.setAttribute('data-swal2-style', '1');
         document.head.appendChild(link);
     };
@@ -58,7 +60,7 @@
         }
 
         const script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/sweetalert2@11';
+        script.src = swalScriptUrl;
         script.setAttribute('data-swal2-script', '1');
         script.onload = () => resolve(window.Swal);
         script.onerror = reject;

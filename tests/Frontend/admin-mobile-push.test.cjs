@@ -85,4 +85,8 @@ test('canonical service worker uses system notification without silent override 
   assert.equal(notification.options.silent, undefined);assert.equal(notification.options.data.url, url);
   listeners.notificationclick({ notification: { close() {}, data: { url } }, waitUntil: p => pending = p });await pending;
   assert.equal(navigated, url);
+  listeners.notificationclick({ notification: { close() {}, data: { url: 'https://evil.example/phish' } }, waitUntil: p => pending = p });await pending;
+  assert.equal(navigated, '/admin/due-note-reminders');
+  listeners.notificationclick({ notification: { close() {}, data: { url: '//evil.example/phish' } }, waitUntil: p => pending = p });await pending;
+  assert.equal(navigated, '/admin/due-note-reminders');
 });

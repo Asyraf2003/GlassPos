@@ -9,6 +9,46 @@ const DEFAULT_NOTIFICATION = {
   tag: 'due-note-reminder',
 };
 
+const safeSameOriginUrl = (value) => {
+  if (typeof value !== 'string') {
+    return DEFAULT_NOTIFICATION.url;
+  }
+
+  const trimmed = value.trim();
+
+  if (trimmed === '' || trimmed.startsWith('//') || /[\\\r\n\t\0]/.test(trimmed)) {
+    return DEFAULT_NOTIFICATION.url;
+  }
+
+  if (trimmed.startsWith('/')) {
+    return trimmed;
+  }
+
+  const baseOrigin = (typeof self !== 'undefined' && self.location && typeof self.location.origin === 'string')
+    ? self.location.origin
+    : '';
+
+  if (baseOrigin === '' || typeof URL !== 'function') {
+    return DEFAULT_NOTIFICATION.url;
+  }
+
+  try {
+    const resolved = new URL(trimmed, baseOrigin);
+
+    if (resolved.origin !== baseOrigin) {
+      return DEFAULT_NOTIFICATION.url;
+    }
+
+    if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') {
+      return DEFAULT_NOTIFICATION.url;
+    }
+
+    return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+  } catch (_error) {
+    return DEFAULT_NOTIFICATION.url;
+  }
+};
+
 const normalizePayload = (payload) => {
   if (!payload || typeof payload !== 'object') {
     return DEFAULT_NOTIFICATION;
@@ -27,9 +67,7 @@ const normalizePayload = (payload) => {
     badge: typeof payload.badge === 'string' && payload.badge.trim() !== ''
       ? payload.badge
       : DEFAULT_NOTIFICATION.badge,
-    url: typeof payload.url === 'string' && payload.url.trim() !== ''
-      ? payload.url
-      : DEFAULT_NOTIFICATION.url,
+    url: safeSameOriginUrl(payload.url),
     tag: typeof payload.tag === 'string' && payload.tag.trim() !== ''
       ? payload.tag
       : DEFAULT_NOTIFICATION.tag,
@@ -56,7 +94,7 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
-  const url = event.notification.data?.url || DEFAULT_NOTIFICATION.url;
+  const url = safeSameOriginUrl(event.notification.data?.url);
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true })

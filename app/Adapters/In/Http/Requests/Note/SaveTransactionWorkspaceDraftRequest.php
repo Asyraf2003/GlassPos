@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Adapters\In\Http\Requests\Note;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 final class SaveTransactionWorkspaceDraftRequest extends FormRequest
 {
+    private const MAX_DRAFT_PAYLOAD_BYTES = 65536;
+
     public function authorize(): bool
     {
         return true;
@@ -26,11 +29,21 @@ final class SaveTransactionWorkspaceDraftRequest extends FormRequest
         return [
             'workspace_mode' => ['required', 'in:create,edit'],
             'base_revision_id' => ['nullable', 'string', 'max:255'],
-            'note_id' => ['nullable', 'string'],
+            'note_id' => ['nullable', 'string', 'max:100'],
             'note' => ['nullable', 'array'],
-            'items' => ['nullable', 'array'],
+            'items' => ['nullable', 'array', 'max:100'],
             'inline_payment' => ['nullable', 'array'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $v): void {
+            $encoded = json_encode($this->draftPayload());
+            if (! is_string($encoded) || strlen($encoded) > self::MAX_DRAFT_PAYLOAD_BYTES) {
+                $v->errors()->add('items', 'Ukuran draft melebihi batas maksimal 64 KB.');
+            }
+        });
     }
 
     /**

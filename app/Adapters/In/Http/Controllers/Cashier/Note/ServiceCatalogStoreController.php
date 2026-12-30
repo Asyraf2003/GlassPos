@@ -13,12 +13,15 @@ use Illuminate\Routing\Controller;
 
 final class ServiceCatalogStoreController extends Controller
 {
+    private const MAX_NAME_LENGTH = 150;
+    private const MAX_PRICE_RUPIAH = 1000000000;
+
     public function __invoke(Request $request, CreateServiceCatalogItemHandler $services): JsonResponse
     {
         $name = trim((string) $request->input('name', ''));
         $price = $this->price($request->input('default_price_rupiah'));
 
-        if ($name === '' || $price <= 0) {
+        if ($name === '' || mb_strlen($name) > self::MAX_NAME_LENGTH || $price <= 0 || $price > self::MAX_PRICE_RUPIAH) {
             return response()->json([
                 'success' => false,
                 'message' => 'Nama dan harga default jasa wajib valid.',
@@ -57,9 +60,18 @@ final class ServiceCatalogStoreController extends Controller
             return 0;
         }
 
-        $digits = preg_replace('/\D+/', '', $value);
+        $trimmed = trim($value);
+        if ($trimmed === '' || str_starts_with($trimmed, '-')) {
+            return 0;
+        }
 
-        return is_string($digits) && $digits !== '' ? (int) $digits : 0;
+        $digits = preg_replace('/[\s.,]+/', '', $trimmed);
+
+        if (! is_string($digits) || $digits === '' || preg_match('/^\d{1,10}$/', $digits) !== 1) {
+            return 0;
+        }
+
+        return (int) $digits;
     }
 
     /** @return array<string, mixed> */
