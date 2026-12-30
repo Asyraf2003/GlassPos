@@ -14,6 +14,12 @@ final class CreateTransactionWorkspaceLineTypeCharacterizationTest extends TestC
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2026-03-15 10:00:00');
+    }
+
     public function test_current_behavior_create_service_only_subtotal_is_service_price(): void
     {
         $user = $this->loginAsKasir();
@@ -356,6 +362,8 @@ final class CreateTransactionWorkspaceLineTypeCharacterizationTest extends TestC
             ],
         ]);
 
+        $this->travelTo('2026-06-21 10:00:00');
+
         $response = $this->actingAs($user)
             ->from(route('cashier.notes.workspace.create'))
             ->post(route('notes.workspace.store'), [
@@ -509,6 +517,8 @@ final class CreateTransactionWorkspaceLineTypeCharacterizationTest extends TestC
     public function test_phase2_external_purchase_package_backend_path_is_rejected_until_explicit_contract_exists(): void
     {
         $user = $this->loginAsKasir();
+
+        $this->travelTo('2026-06-21 10:00:00');
 
         $response = $this->actingAs($user)
             ->from(route('cashier.notes.workspace.create'))
