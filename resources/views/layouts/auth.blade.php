@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{{ asset('assets/compiled/css/app-dark.css') }}?v={{ config('app.asset_version') }}">
     <link rel="stylesheet" href="{{ asset('assets/compiled/css/auth.css') }}?v={{ config('app.asset_version') }}">
     <link rel="stylesheet" href="{{ asset('assets/extensions/flatpickr/flatpickr.css') }}?v={{ config('app.asset_version') }}">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ asset('assets/extensions/bootstrap-icons/font/bootstrap-icons.min.css') }}?v={{ config('app.asset_version') }}">
     @stack('styles')
 
     <style>

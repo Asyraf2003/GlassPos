@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Adapters\In\Http\Controllers\Admin\Product;
 
 use App\Adapters\In\Http\Requests\ProductCatalog\CreateProductRequest;
+use App\Adapters\In\Http\Support\SafeReturnToUrl;
 use App\Application\ProductCatalog\Context\ProductChangeContext;
 use App\Application\ProductCatalog\UseCases\CreateProductHandler;
 use Illuminate\Http\RedirectResponse;
@@ -71,23 +72,10 @@ final class StoreProductController extends Controller
 
     private function resolveReturnTo(mixed $value): ?string
     {
-        if (! is_string($value)) {
-            return null;
-        }
-
-        $trimmed = trim($value);
-
-        if ($trimmed === '') {
-            return null;
-        }
-
-        $allowedAbsolute = route('admin.procurement.supplier-invoices.create');
-        $allowedRelative = route('admin.procurement.supplier-invoices.create', [], false);
-
-        if (str_starts_with($trimmed, $allowedAbsolute) || str_starts_with($trimmed, $allowedRelative)) {
-            return $trimmed;
-        }
-
-        return null;
+        return SafeReturnToUrl::resolve(
+            $value,
+            route('admin.procurement.supplier-invoices.create'),
+            route('admin.procurement.supplier-invoices.create', [], false),
+        );
     }
 }

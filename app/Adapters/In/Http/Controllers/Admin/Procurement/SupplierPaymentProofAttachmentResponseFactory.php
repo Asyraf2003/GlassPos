@@ -44,6 +44,10 @@ final class SupplierPaymentProofAttachmentResponseFactory
         $response = response($content, 200, [
             'Content-Type' => $mimeType,
             'X-Content-Type-Options' => 'nosniff',
+            'X-Frame-Options' => 'SAMEORIGIN',
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'Content-Security-Policy' => "default-src 'none'; object-src 'self'; img-src 'self'; frame-ancestors 'self'",
         ]);
 
         $response->headers->set(
