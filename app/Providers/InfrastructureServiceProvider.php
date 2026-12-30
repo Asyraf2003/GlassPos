@@ -31,6 +31,9 @@ use App\Ports\Out\IdempotencyRecordPort;
 use App\Ports\Out\RouteUrlGeneratorPort;
 use App\Ports\Out\TransactionManagerPort;
 use App\Ports\Out\UuidPort;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class InfrastructureServiceProvider extends ServiceProvider
@@ -60,5 +63,31 @@ class InfrastructureServiceProvider extends ServiceProvider
             ])
             ->needs(AuditEventWriterPort::class)
             ->give(DatabaseAuditEventWriterAdapter::class);
+    }
+
+    public function boot(): void
+    {
+        RateLimiter::for(
+            'health-check',
+            static fn (Request $request): Limit => Limit::perMinute(60)->by($request->ip() ?? 'unknown-ip'),
+        );
+
+        RateLimiter::for(
+            'report-export',
+            static fn (Request $request): Limit => Limit::perMinute(20)
+                ->by('export:'.($request->user()?->getAuthIdentifier() ?? $request->ip() ?? 'unknown')),
+        );
+
+        RateLimiter::for(
+            'direct-upload',
+            static fn (Request $request): Limit => Limit::perMinute(30)
+                ->by('upload:'.($request->user()?->getAuthIdentifier() ?? $request->ip() ?? 'unknown')),
+        );
+
+        RateLimiter::for(
+            'push-subscription',
+            static fn (Request $request): Limit => Limit::perMinute(30)
+                ->by('push:'.($request->user()?->getAuthIdentifier() ?? $request->ip() ?? 'unknown')),
+        );
     }
 }

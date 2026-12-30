@@ -12,9 +12,14 @@ final class DatabaseSupplierPaymentReversalWriterAdapter implements SupplierPaym
 {
     public function findPaymentSnapshotForReversal(string $paymentId): ?array
     {
-        $payment = DB::table('supplier_payments')
-            ->where('id', $paymentId)
-            ->first([
+        $query = DB::table('supplier_payments')
+            ->where('id', $paymentId);
+
+        if (DB::transactionLevel() > 0) {
+            $query->lockForUpdate();
+        }
+
+        $payment = $query->first([
                 'id',
                 'supplier_invoice_id',
                 'amount_rupiah',

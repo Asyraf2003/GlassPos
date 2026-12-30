@@ -6,9 +6,10 @@ namespace App\Adapters\In\Http\Controllers\Admin\EmployeeDebt;
 
 use App\Adapters\In\Http\Requests\EmployeeFinance\RecordEmployeeDebtRequest;
 use App\Application\EmployeeFinance\UseCases\RecordEmployeeDebtHandler;
+use App\Core\Shared\Exceptions\DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
-use Throwable;
+use InvalidArgumentException;
 
 final class StoreEmployeeDebtController extends Controller
 {
@@ -26,7 +27,7 @@ final class StoreEmployeeDebtController extends Controller
                 isset($data['notes']) && $data['notes'] !== '' ? (string) $data['notes'] : null,
                 $actorId !== null ? (string) $actorId : null,
             );
-        } catch (Throwable $e) {
+        } catch (DomainException|InvalidArgumentException $e) {
             $message = trim($e->getMessage()) !== '' ? $e->getMessage() : 'Data hutang karyawan gagal dibuat.';
 
             return back()

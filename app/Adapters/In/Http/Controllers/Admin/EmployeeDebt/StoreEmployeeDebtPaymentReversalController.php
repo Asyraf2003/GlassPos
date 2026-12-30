@@ -6,9 +6,10 @@ namespace App\Adapters\In\Http\Controllers\Admin\EmployeeDebt;
 
 use App\Adapters\In\Http\Requests\EmployeeFinance\ReverseEmployeeDebtPaymentRequest;
 use App\Application\EmployeeFinance\UseCases\ReverseEmployeeDebtPaymentHandler;
+use App\Core\Shared\Exceptions\DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
-use Throwable;
+use InvalidArgumentException;
 
 final class StoreEmployeeDebtPaymentReversalController extends Controller
 {
@@ -25,7 +26,7 @@ final class StoreEmployeeDebtPaymentReversalController extends Controller
                 (string) $data['reason'],
                 (string) $request->user()->getAuthIdentifier(),
             );
-        } catch (Throwable $e) {
+        } catch (DomainException|InvalidArgumentException $e) {
             $message = trim($e->getMessage()) !== '' ? $e->getMessage() : 'Reversal pembayaran hutang gagal dicatat.';
 
             return back()

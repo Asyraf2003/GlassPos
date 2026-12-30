@@ -30,18 +30,21 @@ final class ReverseStockAdjustmentHandler
         $started = false;
 
         try {
+            $this->transactions->begin();
+            $started = true;
+
             $prepared = $this->preflight->prepare($productId, $adjustmentId, $reversedAt, $performedByActorId);
 
             if ($prepared->isFailure()) {
+                $this->transactions->rollBack();
+                $started = false;
+
                 return $prepared;
             }
 
             $data = $prepared->data();
             $date = $data['date'];
             $actorId = (string) $data['actor_id'];
-
-            $this->transactions->begin();
-            $started = true;
 
             $reversed = $this->operation->execute(
                 'stock_adjustment',

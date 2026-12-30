@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adapters\Out\ProductCatalog\Concerns;
 
+use App\Adapters\Out\Shared\SqlLikeEscaper;
 use App\Application\ProductCatalog\DTO\ProductTableQuery;
 use Illuminate\Database\Query\Builder;
 
@@ -32,8 +33,8 @@ trait ProductTableOrdering
     {
         $keyword = preg_replace('/\s+/', ' ', trim($rawKeyword)) ?? trim($rawKeyword);
         $keyword = mb_strtolower($keyword);
-        $prefix = $keyword.'%';
-        $contains = '%'.$keyword.'%';
+        $prefix = SqlLikeEscaper::prefix($keyword);
+        $contains = SqlLikeEscaper::contains($keyword);
 
         return $query
             ->orderByRaw(

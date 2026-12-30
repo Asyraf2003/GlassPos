@@ -73,6 +73,10 @@ final class InventoryStockValueReportExcelMovementSheetWriter
 
     private function setStringCell(Worksheet $sheet, string $coordinate, mixed $value): void
     {
-        $sheet->setCellValueExplicit($coordinate, $value === null ? '' : (string) $value, DataType::TYPE_STRING);
+        $sheet->setCellValueExplicit(
+            $coordinate,
+            ExcelCellValueSanitizer::sanitizeString($value === null ? '' : (string) $value),
+            DataType::TYPE_STRING,
+        );
     }
 }

@@ -6,7 +6,7 @@ use App\Adapters\In\Http\Controllers\PushNotification\DeletePushSubscriptionCont
 use App\Adapters\In\Http\Controllers\PushNotification\StorePushSubscriptionController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth'])
+Route::middleware(['auth', 'throttle:push-subscription'])
     ->prefix('push-notifications')
     ->name('push-notifications.')
     ->group(function (): void {

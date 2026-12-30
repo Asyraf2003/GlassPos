@@ -45,9 +45,11 @@ Route::middleware(['web', 'auth', 'admin.page'])->group(function (): void {
         ->name('admin.procurement.supplier-invoices.payments.store');
 
     Route::post('/admin/procurement/supplier-payment-proof-uploads/prepare', PrepareSupplierPaymentProofDirectUploadController::class)
+        ->middleware('throttle:direct-upload')
         ->name('admin.procurement.supplier-payment-proofs.direct-upload.prepare');
 
     Route::post('/admin/procurement/supplier-payment-proof-uploads/{uploadIntentId}/finalize', FinalizeSupplierPaymentProofDirectUploadController::class)
+        ->middleware('throttle:direct-upload')
         ->name('admin.procurement.supplier-payment-proofs.direct-upload.finalize');
 
     Route::post('/admin/procurement/supplier-receipts/{supplierReceiptId}/reverse', ReverseSupplierReceiptController::class)

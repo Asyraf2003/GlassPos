@@ -23,17 +23,20 @@ final class ReverseSupplierPaymentHandler
 
     public function handle(string $supplierPaymentId, string $reason, string $performedByActorId): Result
     {
-        $prepared = $this->preflight->prepare($supplierPaymentId, $reason, $performedByActorId);
-
-        if ($prepared->isFailure()) {
-            return $prepared;
-        }
-
         $started = false;
 
         try {
             $this->transactions->begin();
             $started = true;
+
+            $prepared = $this->preflight->prepare($supplierPaymentId, $reason, $performedByActorId);
+
+            if ($prepared->isFailure()) {
+                $this->transactions->rollBack();
+                $started = false;
+
+                return $prepared;
+            }
 
             $data = $prepared->data();
 

@@ -24,8 +24,8 @@ final class AuditLogTableQueryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'q' => ['nullable', 'string'],
-            'page' => ['nullable', 'integer', 'min:1'],
+            'q' => ['nullable', 'string', 'max:200'],
+            'page' => ['nullable', 'integer', 'min:1', 'max:250'],
             'per_page' => ['nullable', 'integer', 'in:20'],
             'sort_by' => ['nullable', 'in:created_at,event,source,actor,entity'],
             'sort_dir' => ['nullable', 'in:asc,desc'],

@@ -37,7 +37,11 @@ final class TransactionReportExcelTableWriter
             $coordinate = Coordinate::stringFromColumnIndex($index + 1).$rowNumber;
 
             if (is_string($value)) {
-                $sheet->setCellValueExplicit($coordinate, $value, DataType::TYPE_STRING);
+                $sheet->setCellValueExplicit(
+                    $coordinate,
+                    ExcelCellValueSanitizer::sanitizeString($value),
+                    DataType::TYPE_STRING,
+                );
 
                 continue;
             }

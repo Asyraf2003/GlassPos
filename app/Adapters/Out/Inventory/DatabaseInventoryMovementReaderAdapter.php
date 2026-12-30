@@ -43,25 +43,21 @@ final class DatabaseInventoryMovementReaderAdapter implements InventoryMovementR
      */
     public function getBySource(string $sourceType, string $sourceId): array
     {
-        $rows = DB::table('inventory_movements')
+        $query = DB::table('inventory_movements')
             ->select([
-                'id',
-                'product_id',
-                'movement_type',
-                'source_type',
-                'source_id',
-                'tanggal_mutasi',
-                'qty_delta',
-                'unit_cost_rupiah',
-                'total_cost_rupiah',
+                'id', 'product_id', 'movement_type', 'source_type', 'source_id',
+                'tanggal_mutasi', 'qty_delta', 'unit_cost_rupiah', 'total_cost_rupiah',
             ])
             ->where('source_type', $sourceType)
             ->where('source_id', $sourceId)
             ->orderBy('tanggal_mutasi')
-            ->orderBy('id')
-            ->get();
+            ->orderBy('id');
 
-        return $this->mapRows($rows);
+        if (DB::transactionLevel() > 0) {
+            $query->lockForUpdate();
+        }
+
+        return $this->mapRows($query->get());
     }
 
     /**

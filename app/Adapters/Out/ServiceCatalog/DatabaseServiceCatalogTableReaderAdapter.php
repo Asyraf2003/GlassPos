@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adapters\Out\ServiceCatalog;
 
+use App\Adapters\Out\Shared\SqlLikeEscaper;
 use App\Application\ServiceCatalog\DTO\ServiceCatalogTableQuery;
 use App\Ports\Out\ServiceCatalog\ServiceCatalogTableReaderPort;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +21,7 @@ final class DatabaseServiceCatalogTableReaderAdapter implements ServiceCatalogTa
 
         if ($query->q !== null) {
             $builder->where(function ($inner) use ($query): void {
-                $like = '%' . mb_strtolower($query->q) . '%';
+                $like = SqlLikeEscaper::contains(mb_strtolower($query->q));
                 $inner->whereRaw('LOWER(name) LIKE ?', [$like])
                     ->orWhereRaw('LOWER(normalized_name) LIKE ?', [$like]);
             });
@@ -34,7 +35,7 @@ final class DatabaseServiceCatalogTableReaderAdapter implements ServiceCatalogTa
             $normalized = mb_strtolower($query->q);
             $builder->orderByRaw(
                 'CASE WHEN LOWER(name) = ? THEN 0 WHEN LOWER(name) LIKE ? THEN 1 WHEN LOWER(normalized_name) = ? THEN 2 ELSE 3 END',
-                [$normalized, $normalized . '%', $normalized],
+                [$normalized, SqlLikeEscaper::prefix($normalized), $normalized],
             )->orderBy('name')->orderBy('id');
         } else {
             $builder->orderByDesc('is_active')->orderBy('name')->orderBy('id');
