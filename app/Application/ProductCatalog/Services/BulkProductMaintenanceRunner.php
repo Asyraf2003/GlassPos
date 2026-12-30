@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Application\ProductCatalog\Services;
 
 use App\Application\ProductCatalog\Context\ProductChangeContext;
-use Illuminate\Support\Facades\DB;
+use App\Ports\Out\ProductCatalog\ProductMaintenancePort;
 use RuntimeException;
 
 final class BulkProductMaintenanceRunner
 {
     public function __construct(
+        private readonly ProductMaintenancePort $store,
         private readonly BulkProductMaintenanceRowApplier $applier,
         private readonly ProductChangeContext $context,
     ) {
@@ -32,20 +33,9 @@ final class BulkProductMaintenanceRunner
             ),
         ));
 
-        DB::transaction(function () use (
-            $rows,
-            $actorId,
-            $actorRole,
-            $uppercaseMaster,
-            $mutationIds,
+        $this->store->withLockedProducts($mutationIds, function (array $locked) use (
+            $rows, $actorId, $actorRole, $uppercaseMaster,
         ): void {
-            $locked = DB::table('products')
-                ->whereIn('id', $mutationIds)
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get()
-                ->keyBy('id');
-
             foreach ($rows as $row) {
                 $action = strtoupper($row['action']);
 
@@ -54,7 +44,7 @@ final class BulkProductMaintenanceRunner
                     continue;
                 }
 
-                $product = $locked->get($row['product_id']);
+                $product = $locked[$row['product_id']] ?? null;
 
                 if ($product === null || $product->deleted_at !== null) {
                     throw new RuntimeException(

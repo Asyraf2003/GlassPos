@@ -25,6 +25,9 @@ final class PrimitiveSettlementSourceParityFeatureTest extends TestCase
 
     public function test_d05_second_rebuild_conserves_surviving_settlement_after_ordinary_refund(): void
     {
+        // Alternate workshop: accepted goods go back into stock.
+        $returns = new \App\Core\Payment\Policies\RefundPolicy(returnToStock: true);
+        $this->app->instance($returns::class, $returns);
         $clock = new class implements ClockPort
         {
             public DateTimeImmutable $time;

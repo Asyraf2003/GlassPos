@@ -27,6 +27,7 @@ final class AutoCloseNoteWhenFullyPaid
         private readonly ClockPort $clock,
         private readonly NoteRevisionSurplusDispositionReaderPort $surplusDue,
         private readonly NoteRevisionSurplusRefundPaymentReaderPort $surplusPaid,
+        private readonly ?\App\Ports\Out\Payment\DepositPort $deposits = null,
     ) {
     }
 
@@ -42,7 +43,7 @@ final class AutoCloseNoteWhenFullyPaid
             $this->surplusDue->sumActiveRefundDueAmountByNoteRootId($note->id()),
             $this->surplusPaid->sumActiveAmountByNoteRootId($note->id()),
         );
-        $netPaid = max($allocated, $grossPaid) - $committedSurplus
+        $netPaid = max($allocated, $grossPaid) - array_sum($this->deposits?->retained($note->id()) ?? []) - $committedSurplus
             - $this->refunds->getTotalRefundedAmountByNoteId($note->id())->amount();
 
         if ($netPaid < $note->totalRupiah()->amount()) {

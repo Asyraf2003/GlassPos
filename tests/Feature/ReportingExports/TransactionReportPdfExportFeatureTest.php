@@ -124,7 +124,7 @@ final class TransactionReportPdfExportFeatureTest extends TestCase
                 ['label' => 'Jumlah Nota', 'value' => 2],
                 ['label' => 'Total Nilai Nota', 'value' => 'Rp 150.000'],
                 ['label' => 'Uang Refund Dibayar', 'value' => 'Rp 9.000'],
-                ['label' => 'Sisa Tagihan Customer', 'value' => 'Rp 9.001'],
+                ['label' => 'Sisa Tagihan Pelanggan', 'value' => 'Rp 9.001'],
             ],
             'rows' => [
                 [

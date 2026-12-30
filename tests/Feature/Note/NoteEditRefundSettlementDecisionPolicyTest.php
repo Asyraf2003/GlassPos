@@ -136,7 +136,7 @@ final class NoteEditRefundSettlementDecisionPolicyTest extends TestCase
         );
     }
 
-    public function test_fully_refunded_note_edit_preloads_no_old_lines_allows_new_current_line_and_preserves_shadow_history(): void
+    public function test_fully_refunded_note_rejects_reopening_and_preserves_history(): void
     {
         $admin = $this->loginAsAuthorizedAdmin();
         $this->seedFullyRefundablePaidProductNote();
@@ -160,10 +160,7 @@ final class NoteEditRefundSettlementDecisionPolicyTest extends TestCase
         $editResponse = $this->actingAs($admin)
             ->get(route('admin.notes.workspace.edit', ['noteId' => 'note-0042-full']));
 
-        $editResponse->assertOk();
-
-        $oldItems = $this->extractWorkspaceOldItems($editResponse->getContent());
-        self::assertSame([], $oldItems, 'Fully refunded note edit must open with no old editable draft lines.');
+        $editResponse->assertRedirect(route('admin.notes.show', ['noteId' => 'note-0042-full']));
 
         $this->actingAs($admin)
             ->patch(route('admin.notes.workspace.update', ['noteId' => 'note-0042-full']), [
@@ -203,45 +200,13 @@ final class NoteEditRefundSettlementDecisionPolicyTest extends TestCase
                     'amount_received_rupiah' => null,
                 ],
             ])
-            ->assertRedirect(route('admin.notes.show', ['noteId' => 'note-0042-full']))
-            ->assertSessionHasNoErrors();
+            ->assertSessionHasErrors();
 
-        $this->assertDatabaseHas('refund_component_allocations', [
-            'note_id' => 'note-0042-full',
-            'work_item_id' => 'wi-0042-full-a',
-            'refunded_amount_rupiah' => 10000,
-        ]);
-        $this->assertDatabaseHas('refund_component_allocations', [
-            'note_id' => 'note-0042-full',
-            'work_item_id' => 'wi-0042-full-b',
-            'refunded_amount_rupiah' => 20000,
-        ]);
-        self::assertSame(2, DB::table('refund_component_allocations')->where('note_id', 'note-0042-full')->count());
+        $this->assertDatabaseHas('notes', ['id' => 'note-0042-full', 'note_state' => 'refunded', 'total_rupiah' => 0]);
         self::assertSame(30000, (int) DB::table('customer_refunds')->where('note_id', 'note-0042-full')->sum('amount_rupiah'));
-
-        $newWorkItemId = (string) DB::table('work_items')
-            ->where('note_id', 'note-0042-full')
-            ->whereNotIn('id', ['wi-0042-full-a', 'wi-0042-full-b'])
-            ->value('id');
-
-        self::assertNotSame('', $newWorkItemId);
-
-        $detail = app(NoteDetailPageDataBuilder::class)->build('note-0042-full');
-        self::assertIsArray($detail);
-        self::assertTrue($this->detailRowsContain($detail['note']['rows'], 'New Current Product'));
-        self::assertTrue(
-            $this->revisionTimelineContains($detail['note']['revision_timeline']['timeline'] ?? [], 'Full Refund Product A'),
-            'Full-refund shadow line A must remain visible through history after a new active line is added.'
-        );
-        self::assertTrue(
-            $this->revisionTimelineContains($detail['note']['revision_timeline']['timeline'] ?? [], 'Full Refund Product B'),
-            'Full-refund shadow line B must remain visible through history after a new active line is added.'
-        );
+        self::assertSame(2, DB::table('refund_component_allocations')->where('note_id', 'note-0042-full')->count());
     }
 
-    /**
-     * @return list<array<string, mixed>>
-     */
     private function extractWorkspaceOldItems(string $html): array
     {
         self::assertMatchesRegularExpression(

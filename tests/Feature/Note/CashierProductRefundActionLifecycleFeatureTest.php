@@ -90,24 +90,21 @@ final class CashierProductRefundActionLifecycleFeatureTest extends TestCase
             self::assertSame($package ? 400000 : 300000, (int) DB::table('customer_payments')->sum('amount_rupiah'));
             self::assertSame($package ? 400000 : 300000, (int) DB::table('customer_refunds')->sum('amount_rupiah'));
             self::assertSame($package ? 400000 : 300000, (int) DB::table('refund_component_allocations')->sum('refunded_amount_rupiah'));
-            $this->assertDatabaseHas('product_inventory', ['product_id' => 'refund-product', 'qty_on_hand' => 10]);
-            $this->assertDatabaseHas('product_inventory_costing', ['product_id' => 'refund-product', 'inventory_value_rupiah' => 400000]);
-            self::assertSame(2, DB::table('inventory_movements')->count());
+            $this->assertDatabaseHas('product_inventory', ['product_id' => 'refund-product', 'qty_on_hand' => 7]);
+            $this->assertDatabaseHas('product_inventory_costing', ['product_id' => 'refund-product', 'inventory_value_rupiah' => 280000]);
+            self::assertSame(1, DB::table('inventory_movements')->count());
 
-            // Revising after a full refund must not restore the returned stock a second time.
-            $editor = $this->get($edit)->assertOk();
-            self::assertSame([], $editor->viewData('revisionStock'));
-            self::assertSame($this->revisionBaseForTest($noteId), $editor->viewData('baseRevisionId'));
-            $payload['base_revision_id'] = $editor->viewData('baseRevisionId');
+            $this->get($edit)->assertRedirect();
+            $payload['base_revision_id'] = $this->revisionBaseForTest($noteId);
             $payload['idempotency_key'] = 'after-full-refund';
             $payload['reason'] = 'Jasa pengganti';
             $payload['items'] = [['entry_mode' => 'service', 'part_source' => 'none',
                 'service' => ['name' => 'Jasa baru', 'price_rupiah' => 50000]]];
             $payload['inline_payment'] = ['decision' => 'skip'];
-            $this->patch(route('cashier.notes.workspace.update', $noteId), $payload)->assertSessionHasNoErrors();
-            $this->assertDatabaseHas('product_inventory', ['product_id' => 'refund-product', 'qty_on_hand' => 10]);
-            $this->assertDatabaseCount('inventory_movements', 2);
-            $this->assertDatabaseHas('note_history_projection', ['note_id' => $noteId, 'outstanding_rupiah' => 50000, 'net_paid_rupiah' => 0]);
+            $this->patch(route('cashier.notes.workspace.update', $noteId), $payload)->assertSessionHasErrors();
+            $this->assertDatabaseHas('product_inventory', ['product_id' => 'refund-product', 'qty_on_hand' => 7]);
+            $this->assertDatabaseCount('inventory_movements', 1);
+            $this->assertDatabaseHas('note_history_projection', ['note_id' => $noteId, 'outstanding_rupiah' => 0, 'net_paid_rupiah' => 0]);
         } finally {
             Carbon::setTestNow();
         }

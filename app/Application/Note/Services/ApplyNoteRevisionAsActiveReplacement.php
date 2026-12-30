@@ -18,7 +18,7 @@ final class ApplyNoteRevisionAsActiveReplacement
         private readonly RevisionSnapshotStoreStockLineTrustMarker $snapshotTrust,
     ) {}
 
-    public function apply(Note $root, Note $replacement, mixed $items, ?NoteRevision $trustedSnapshot = null): void
+    public function apply(Note $root, Note $replacement, mixed $items, ?NoteRevision $trustedSnapshot, \DateTimeImmutable $movementDate): void
     {
         $paymentAmounts = $this->payments->captureAllocatedAmounts($root->id());
 
@@ -37,7 +37,7 @@ final class ApplyNoteRevisionAsActiveReplacement
 
         $this->notes->updateHeader($root);
         $this->payments->deleteExisting($root->id());
-        $this->workItems->persist($root, $trustedItems, $root->transactionDate());
+        $this->workItems->persist($root, $trustedItems, $movementDate);
         $this->notes->updateTotal($root);
         $this->payments->rebuild($root, $paymentAmounts);
     }

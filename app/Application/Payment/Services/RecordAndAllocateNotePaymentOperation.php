@@ -21,6 +21,7 @@ use App\Ports\Out\UuidPort;
 final class RecordAndAllocateNotePaymentOperation
 {
     public function __construct(
+        private readonly \App\Ports\Out\Payment\DepositPort $deposits,
         private readonly CustomerPaymentWriterPort $payments,
         private readonly PaymentAllocationReaderPort $allocations,
         private readonly RefundComponentAllocationReaderPort $refunds,
@@ -33,11 +34,9 @@ final class RecordAndAllocateNotePaymentOperation
         private readonly AutoCloseNoteWhenFullyPaid $autoClose,
         private readonly UuidPort $uuid,
         private readonly BuildCustomerPaymentCashDetail $cashDetails,
+        private readonly \App\Core\Payment\Policies\DepositPolicy $depositPolicy = new \App\Core\Payment\Policies\DepositPolicy(),
     ) {}
 
-    /**
-     * @param  list<string>  $selectedRowIds
-     */
     public function execute(
         string $noteId,
         int $amountRupiah,
@@ -54,10 +53,7 @@ final class RecordAndAllocateNotePaymentOperation
         $payment = CustomerPayment::create(
             $this->uuid->generate(),
             $amount,
-            PaymentDateParser::parseYmd(
-                $paidAt,
-                'Paid at pada customer payment wajib berupa tanggal yang valid dengan format Y-m-d.'
-            ),
+            PaymentDateParser::parseYmd($paidAt, 'Tanggal pembayaran tidak valid.'),
             $paymentMethod,
         );
 
@@ -65,7 +61,7 @@ final class RecordAndAllocateNotePaymentOperation
 
         $grossAllocatedByNote = $this->allocations->getTotalAllocatedAmountByNoteId($note->id());
         $refundedByNote = $this->refunds->getTotalRefundedAmountByNoteId($note->id());
-        $netAllocatedByNote = Money::fromInt(max($grossAllocatedByNote->amount() - $refundedByNote->amount(), 0));
+        $netAllocatedByNote = Money::fromInt(max($grossAllocatedByNote->amount() - $refundedByNote->amount() - array_sum($this->deposits->retained($noteId)), 0));
 
         $this->policy->assertAllocatable(
             $amount,
@@ -75,7 +71,6 @@ final class RecordAndAllocateNotePaymentOperation
             $netAllocatedByNote,
         );
 
-        // A revision may already have removed refunded components from current allocations.
         $balance = $this->balance->resolveFull($note->id());
         if ($balance->isFailure()) {
             throw new DomainException($balance->message() ?? 'Nota tidak memiliki sisa tagihan.');
@@ -86,6 +81,10 @@ final class RecordAndAllocateNotePaymentOperation
             $amountRupiah,
         );
 
+        if ($amountRupiah < $balance->data()['outstanding_rupiah']) {
+            $this->depositPolicy->check($note, $amountRupiah);
+            $this->deposits->record($noteId, $amountRupiah);
+        }
         $components = $this->targetComponents->resolve($note, $selectedRowIds);
 
         $allocations = $this->allocator->allocate($payment->id(), $note->id(), $amount, $components);

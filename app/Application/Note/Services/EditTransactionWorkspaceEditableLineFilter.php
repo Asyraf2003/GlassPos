@@ -38,6 +38,9 @@ final class EditTransactionWorkspaceEditableLineFilter
 
         $key = $line->workItemRootId() ?? $line->id();
         $settlement = $settlements[$key] ?? [];
+        if (($settlement['settlement_label'] ?? '') === 'refund') {
+            return false;
+        }
         $refunded = (int) ($settlement['refunded_rupiah'] ?? 0);
         $outstanding = (int) ($settlement['outstanding_rupiah'] ?? $line->subtotalRupiah());
 

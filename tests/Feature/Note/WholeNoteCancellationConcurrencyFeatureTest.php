@@ -158,7 +158,7 @@ final class WholeNoteCancellationConcurrencyFeatureTest extends TestCase
         self::assertSame($secondId, (int) ($wait->waiting_id ?? $secondId));
         $state = $competitor === 'refund' ? 'refunded' : 'cancelled';
         $this->assertDatabaseHas('notes', ['id' => $noteId, 'note_state' => $state, 'total_rupiah' => 0]);
-        self::assertSame(1, DB::table('inventory_movements')->where('source_type', 'work_item_store_stock_line_reversal')->count());
+        self::assertSame($competitor === 'refund' ? 0 : 1, DB::table('inventory_movements')->where('source_type', 'work_item_store_stock_line_reversal')->count());
         self::assertSame($competitor === 'refund' ? 0 : 1, DB::table('note_mutation_events')->where('note_id', $noteId)->where('mutation_type', 'note_cancelled')->count());
         self::assertSame($competitor === 'refund' ? 0 : 1, DB::table('audit_outbox')->where('event_name', 'note_cancelled')->count());
         self::assertSame(1, DB::table('note_revisions')->where('note_root_id', $noteId)->count());

@@ -192,9 +192,10 @@
     const openCash = byId("detail-payment-open-cash");
     const submitCash = byId("detail-payment-submit-cash");
 
-    if (transfer) transfer.disabled = !hasRows || payable <= 0;
-    if (openCash) openCash.disabled = !hasRows || payable <= 0;
-    if (submitCash) submitCash.disabled = !hasRows || payable <= 0 || received < payable;
+    const invalid = state.mode === "partial" && (typedPartialAmount() < Number(modal.dataset.minimum) || typedPartialAmount() >= selected);
+    if (transfer) transfer.disabled = invalid || !hasRows || payable <= 0;
+    if (openCash) openCash.disabled = invalid || !hasRows || payable <= 0;
+    if (submitCash) submitCash.disabled = invalid || !hasRows || payable <= 0 || received < payable;
   };
 
   const applyMode = (mode) => {

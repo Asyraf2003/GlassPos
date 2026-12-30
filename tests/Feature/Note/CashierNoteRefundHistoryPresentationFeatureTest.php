@@ -108,7 +108,7 @@ final class CashierNoteRefundHistoryPresentationFeatureTest extends TestCase
                 self::assertFalse($note['can_show_payment_form'], $device);
                 self::assertFalse($note['can_show_partial_payment_action'], $device);
                 self::assertFalse($note['can_show_settle_payment_action'], $device);
-                self::assertTrue($note['can_edit_workspace'], $device);
+                self::assertFalse($note['can_edit_workspace'], $device);
                 self::assertFalse($note['can_show_refund_form'], $device);
 
                 $response
@@ -119,7 +119,7 @@ final class CashierNoteRefundHistoryPresentationFeatureTest extends TestCase
                     ->assertSee('Produk Refund History')
                     ->assertDontSee('Bayar Sebagian')
                     ->assertDontSee('Lunasi')
-                    ->assertSee('Edit Nota')
+                    ->assertDontSee('Edit Nota')
                     ->assertDontSee('id="note-refund-open-button"', false);
             }
         } finally {
@@ -832,7 +832,7 @@ final class CashierNoteRefundHistoryPresentationFeatureTest extends TestCase
             self::assertSame(1, DB::table('customer_refunds')->where('note_id', $noteId)->count());
             self::assertSame(1, DB::table('refund_component_allocations')->where('note_id', $noteId)->count());
             self::assertSame(
-                1,
+                0,
                 DB::table('inventory_movements')
                     ->where('source_type', 'work_item_store_stock_line_reversal')
                     ->count(),

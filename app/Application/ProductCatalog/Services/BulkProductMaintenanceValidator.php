@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\ProductCatalog\Services;
 
-use Illuminate\Support\Facades\DB;
+use App\Ports\Out\ProductCatalog\ProductMaintenancePort;
 
 final class BulkProductMaintenanceValidator
 {
@@ -16,6 +16,7 @@ final class BulkProductMaintenanceValidator
     ];
 
     public function __construct(
+        private readonly ProductMaintenancePort $store,
         private readonly BulkProductMaintenanceRowValidator $rowValidator,
     ) {
     }
@@ -27,17 +28,14 @@ final class BulkProductMaintenanceValidator
     {
         $errors = [];
         $counts = array_fill_keys(self::ACTIONS, 0);
-        $actorRole = DB::table('actor_accesses')->where('actor_id', $actorId)->value('role');
+        $actorRole = $this->store->actorRole($actorId);
 
         if (! is_string($actorRole) || trim($actorRole) === '') {
             $errors[] = 'Actor tidak memiliki role pada actor_accesses.';
         }
 
         $ids = array_map(static fn (array $row): string => trim($row['product_id']), $rows);
-        $products = DB::table('products')
-            ->whereIn('id', array_values(array_unique($ids)))
-            ->get()
-            ->keyBy('id');
+        $products = $this->store->products($ids);
         $seen = [];
 
         foreach ($rows as $row) {
@@ -62,7 +60,7 @@ final class BulkProductMaintenanceValidator
             }
             $counts[$action]++;
 
-            $product = $products->get($id);
+            $product = $products[$id] ?? null;
 
             if ($product === null) {
                 $errors[] = "Baris {$line}: product {$id} tidak ditemukan.";

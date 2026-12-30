@@ -6,7 +6,7 @@
                 id="note_revision_reason"
                 name="reason"
                 rows="3"
-                class="form-control @error('reason') is-invalid @enderror"
+                class="form-control @error('reason') border-info @enderror"
                 placeholder="Contoh: salah input harga, revisi item, atau koreksi setelah review"
                 required
             >{{ is_string($oldReason ?? null) ? $oldReason : 'Revisi nota via workspace' }}</textarea>

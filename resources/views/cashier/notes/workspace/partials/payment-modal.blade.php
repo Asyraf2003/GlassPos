@@ -1,6 +1,8 @@
 <div
     class="modal fade"
     id="workspace-payment-modal"
+    data-dp-floor="{{ $dpFloor }}"
+    data-dp-covers-parts="{{ (int) $dpCoversParts }}"
     tabindex="-1"
     aria-hidden="true"
     @isset($workspacePaymentSettlement['amount_rupiah'])

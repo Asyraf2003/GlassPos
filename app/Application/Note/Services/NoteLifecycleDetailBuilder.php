@@ -55,7 +55,7 @@ final class NoteLifecycleDetailBuilder
             $this->eligibility->assertEligible($note);
         } catch (DomainException $e) {
             return ['mode' => $e->getMessage() === 'REFUND_REQUIRED' ? 'refund' : 'blocked', 'message' => match ($e->getMessage()) {
-                'REFUND_REQUIRED' => 'Pembayaran sudah tercatat. Lanjutkan melalui Refund: pilih rincian lunas yang ingin dikembalikan pada tabel, lalu Pengembalian Dana Rincian Terpilih. Rincian yang sudah direfund tidak dapat diulang.',
+                'REFUND_REQUIRED' => 'Lanjutkan melalui Refund. Pilih rincian yang dibatalkan, lalu buka Pengembalian Dana Rincian Terpilih. Periksa uang yang kembali sebelum menyimpan.',
                 'EXTERNAL_REFUND_REQUIRED' => 'Pembatalan dan refund pembelian luar belum didukung pada alur ini. Transaksi tidak diubah.',
                 default => 'Riwayat penyelesaian belum dapat dipastikan. Pembatalan tidak tersedia.',
             }];

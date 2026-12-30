@@ -15,6 +15,7 @@ use App\Ports\Out\Payment\RefundComponentAllocationReaderPort;
 final class SelectedNoteRowsRefundPlanResolver
 {
     public function __construct(
+        private readonly ServiceCancellation $cancellations,
         private readonly NoteReaderPort $notes,
         private readonly NoteOperationalRowSettlementProjector $settlements,
         private readonly PaymentComponentAllocationReaderPort $allocations,
@@ -47,43 +48,43 @@ final class SelectedNoteRowsRefundPlanResolver
         }
 
         $settlements = $this->settlements->build($note->id(), $note->workItems());
-        $ineligible = $this->eligibility->validate($selectedWorkItemIds, $itemsById, $settlements);
+        $preview = $this->cancellations->preview($note, $settlements);
+        if (array_intersect_key($preview, array_flip($selectedWorkItemIds)) && $selectedIds !== $selectedWorkItemIds) {
+            return Result::failure('Pilih seluruh rincian servis yang dibatalkan.');
+        }
+        $ineligible = $this->eligibility->validate($selectedWorkItemIds, $itemsById, $settlements, $preview);
         if ($ineligible instanceof Result) {
             return $ineligible;
         }
 
         $paymentAllocations = $this->paymentAllocations($note->id());
-        if ($stockReturns !== null && ($invalid = $this->stockChoices->validate($selectedIds, $paymentAllocations, $stockReturns)) !== null) {
-            return $invalid;
-        }
+        $stockReturns = $this->stockChoices->defaults($selectedIds, $paymentAllocations);
 
-        if (! $this->refundableComponents->allSelectedIdsContribute($selectedIds, $paymentAllocations)) {
+        if (! $this->refundableComponents->allSelectedIdsContribute(array_diff($selectedIds, array_keys($preview)), $paymentAllocations)) {
             return Result::failure(
-                'Tidak ada komponen refund yang eligible sesuai kebijakan.',
-                ['refund' => ['NO_REFUNDABLE_COMPONENTS']],
+                'Tidak ada rincian yang dapat dikembalikan.', ['refund' => ['NO_REFUNDABLE_COMPONENTS']],
             );
         }
 
         $paymentBuckets = $this->buckets->build(
-            $selectedIds,
+            $this->cancellations->targets($selectedIds, $preview),
             $paymentAllocations,
             $this->refunds->listByNoteId($note->id()),
         );
 
-        if ($paymentBuckets === []) {
+        if ($paymentBuckets === [] && array_diff($selectedIds, array_keys($preview)) !== []) {
             return Result::failure(
-                'Tidak ada komponen refund yang eligible sesuai kebijakan.',
-                ['refund' => ['NO_REFUNDABLE_COMPONENTS']],
+                'Tidak ada rincian yang dapat dikembalikan.', ['refund' => ['NO_REFUNDABLE_COMPONENTS']],
             );
         }
 
         $plan = $this->planFactory->build(
             $note->id(),
-            $selectedIds,
-            $selectedWorkItemIds,
+            $selectedIds, $selectedWorkItemIds,
             $paymentAllocations,
             $paymentBuckets,
-            $stockReturns ?? [],
+            $stockReturns,
+            array_keys($preview),
         );
 
         return Result::success(['plan' => $plan, 'plan_array' => $plan->toArray()]);

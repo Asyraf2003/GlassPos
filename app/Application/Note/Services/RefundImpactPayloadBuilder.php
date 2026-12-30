@@ -10,6 +10,7 @@ final class RefundImpactPayloadBuilder
 {
     public function __construct(
         private readonly RefundImpactReturnsMapper $returns,
+        private readonly \App\Core\Payment\Policies\RefundPolicy $policy = new \App\Core\Payment\Policies\RefundPolicy(),
     ) {
     }
 
@@ -32,7 +33,7 @@ final class RefundImpactPayloadBuilder
 
     private function build(int $refundAmountRupiah, array $storeLines, array $externalLines): array
     {
-        $storeReturns = $this->returns->mapStoreReturns($storeLines);
+        $storeReturns = $this->policy->returnToStock ? $this->returns->mapStoreReturns($storeLines) : [];
         $externalReturns = $this->returns->mapExternalReturns($externalLines);
 
         return [
@@ -42,7 +43,7 @@ final class RefundImpactPayloadBuilder
             'effect_summary' => [
                 'stock_store_return_count' => array_sum(array_column($storeReturns, 'qty')),
                 'external_item_count' => count($externalReturns),
-                'line_net_effect_after_refund_label' => 'Line ini menjadi netral setelah refund.',
+                'line_net_effect_after_refund_label' => 'Rincian ini dibatalkan.',
             ],
         ];
     }

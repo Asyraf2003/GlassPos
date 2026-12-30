@@ -27,8 +27,9 @@ final class CashierRefundedNoteDetailViewFeatureTest extends TestCase
             ->assertSee('Info Nota')->assertSee('Rincian Nota')
             ->assertSee('Rincian Nota')
             ->assertDontSee('Lunasi')
-            ->assertSee('Edit Nota')
-            ->assertSee(route('cashier.notes.workspace.edit', ['noteId' => 'note-1']), false);
+            ->assertDontSee('Edit Nota')
+            ->assertSee('Buat Nota Baru')
+            ->assertDontSee(route('cashier.notes.workspace.edit', ['noteId' => 'note-1']), false);
     }
 
     private function seedKasir(): User

@@ -12,7 +12,7 @@
 @section('content')
 <section class="section">
     @if ($errors->any())
-        <div class="alert alert-danger" role="alert" data-workspace-error>{{ $errors->first() }}</div>
+        <div class="alert alert-info" role="alert" data-workspace-error>{{ $errors->first() }}</div>
     @endif
 
     <div

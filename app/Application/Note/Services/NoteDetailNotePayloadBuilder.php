@@ -48,10 +48,12 @@ final class NoteDetailNotePayloadBuilder
             'refund_required_rupiah' => $refundRequired,
             'can_add_rows' => $isOpen,
             'can_show_edit_actions' => $isOpen,
-            'can_edit_workspace' => ! $isCancelled,
+            'can_edit_workspace' => ! $isCancelled && ! $isRefunded,
             'can_show_workspace_panel' => $isOpen || $isClosed,
             'can_show_payment_form' => $canShowPayment,
-            'can_show_partial_payment_action' => $canShowPayment && $netPaid === 0,
+            'minimum_dp' => $operational['minimum_dp'] ?? null,
+            'can_show_partial_payment_action' => $canShowPayment && $netPaid === 0
+                && ($operational['minimum_dp'] ?? PHP_INT_MAX) < $outstanding,
             'can_show_settle_payment_action' => $canShowPayment && $outstanding > 0,
             'payment_status_label' => $statusLabel,
             'can_show_refund_form' => $refundRows !== [],
@@ -76,7 +78,7 @@ final class NoteDetailNotePayloadBuilder
     private function statusLabel(string $status, int $netPaid, bool $isRefunded): string
     {
         if ($isRefunded) {
-            return 'Dikembalikan';
+            return $netPaid > 0 ? 'Servis batal · barang dibayar' : 'Dikembalikan';
         }
 
         return match ($status) {

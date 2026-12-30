@@ -23,6 +23,7 @@ final class NoteHistoryProjectionService
         private readonly CurrentRevisionRowSettlementProjector $currentRevisionSettlements,
         private readonly NoteLineSummaryBuilder $lineSummary,
         private readonly WorkItemOperationalStatusResolver $workItemStatuses,
+        private readonly ?\App\Ports\Out\Payment\DepositPort $deposits = null,
     ) {
     }
 
@@ -44,7 +45,7 @@ final class NoteHistoryProjectionService
         $currentSettlement = $activeTotalRupiah > 0
             ? $this->currentRevisionSettlement($normalizedNoteId)
             : [
-                'net_paid_rupiah' => 0,
+                'net_paid_rupiah' => array_sum($this->deposits?->retained($normalizedNoteId) ?? []),
                 'outstanding_rupiah' => 0,
                 'line_open_count' => 0,
                 'line_close_count' => 0,

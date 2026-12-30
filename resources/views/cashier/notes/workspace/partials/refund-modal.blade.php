@@ -17,7 +17,7 @@
 
                     <div class="modal-body">
                         @if ($errors->has('refund') || $errors->has('selected_row_ids') || $errors->has('refunded_at') || $errors->has('reason'))
-                            <div class="alert alert-danger py-2 px-3 mb-4">
+                            <div class="alert alert-info py-2 px-3 mb-4">
                                 @if ($errors->has('refund'))
                                     <div>{{ $errors->first('refund') }}</div>
                                 @endif

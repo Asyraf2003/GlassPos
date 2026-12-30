@@ -25,7 +25,7 @@
                     id="workspace-payment-choice-partial"
                     data-payment-choice="partial"
                 >
-                    Bayar Sebagian
+                    Bayar DP
                 </button>
             @endif
 
@@ -42,7 +42,7 @@
         <div id="workspace-payment-panel-partial" class="d-none">
             <div class="workspace-gform-panel">
                 <div class="form-group mb-0">
-                    <label for="inline_payment_amount_paid_display" class="form-label">Nominal Dibayar Sekarang</label>
+                    <label for="inline_payment_amount_paid_display" class="form-label">DP minimal Rp<span id="dp-minimum"></span></label>
                     <input
                         type="text"
                         id="inline_payment_amount_paid_display"

@@ -21,14 +21,14 @@ final class NoteReplacementPaymentAllocationReconciler
         private readonly RefundComponentAllocationReaderPort $refunds,
         private readonly ResolveNotePayableComponents $components,
         private readonly AllocatePaymentAcrossComponents $allocator,
+        private readonly ?\App\Ports\Out\Payment\DepositPort $deposits = null,
     ) {
     }
 
-    /**
-     * @return array<string, int>
-     */
+    /** @return array<string, int> */
     public function captureAllocatedAmounts(string $noteId): array
     {
+        $cancelled = $this->deposits?->retained($noteId) ?? [];
         $amounts = [];
         $refundedByComponent = [];
 
@@ -39,6 +39,9 @@ final class NoteReplacementPaymentAllocationReconciler
         }
 
         foreach ($this->reader->listByNoteId($noteId) as $allocation) {
+            if (isset($cancelled[$allocation->workItemId()])) {
+                continue;
+            }
             $paymentId = $allocation->customerPaymentId();
             $key = $paymentId.'::'.$allocation->componentType().'::'.$allocation->componentRefId();
             // Only the original allocated component still contains its refund.
@@ -69,10 +72,6 @@ final class NoteReplacementPaymentAllocationReconciler
             }
 
             $replayAmount = min($amount, $remainingReplayableAmount);
-
-            if ($replayAmount <= 0) {
-                continue;
-            }
 
             $allocations = $this->allocator->allocate(
                 $paymentId,

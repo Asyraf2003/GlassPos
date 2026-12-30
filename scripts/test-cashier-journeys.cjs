@@ -119,6 +119,11 @@ async function journey(browser, width, scenario) {
         await L('#note_customer_name').fill(customer);
     };
     const add = async (product) => {
+        if (product === 'Servis ringan') {
+            await click('[data-add-item-type=service]');
+            await L('[data-service-search]:visible').last().fill(product);
+            return L('[data-service-choice]:visible').last().click();
+        }
         const pkg = product === 'QA package';
         await click('[data-add-item-type="' + (pkg ? 'service_store_stock' : 'product') + '"]');
         const row = L('[data-line-item]').last();
@@ -138,12 +143,12 @@ async function journey(browser, width, scenario) {
             .click();
         await L('[data-payment-aggregate=net_paid]').waitFor();
     };
-    const detail = async (total, paid, due) => {
+    const detail = async (total, paid, due, dpAllowed = false) => {
         for (const [field, value] of Object.entries({ grand_total: total, net_paid: paid, outstanding: due }))
             await checkMoney('[data-payment-aggregate=' + field + ']', value);
         assert.equal(
             await L('[data-payment-intent=pay]:visible').count(),
-            paid === 0 && due > 0 ? 1 : 0,
+            dpAllowed && paid === 0 && due > 0 ? 1 : 0,
             'partial action',
         );
         assert.equal(
@@ -241,8 +246,16 @@ async function journey(browser, width, scenario) {
             await L('[data-refund-row="1"]').filter({ hasText: label }).first().click();
         await click('#note-refund-open-button');
         await checkMoney('#refund-modal-selected-total', value);
-        for (const select of await L('#note-refund-modal select:visible').all())
-            await select.selectOption({ index: ret ? 1 : 2 });
+        assert.equal(await L('#note-refund-modal select:visible').count(), 0);
+        if (ret) await L('#note-refund-form').evaluate((form) => {
+            for (const row of form.querySelectorAll('[name="selected_row_ids[]"]')) {
+                const input = document.createElement('input');
+                input.name = 'stock_returns[' + row.value + ']';
+                input.type = 'hidden';
+                input.value = '1';
+                form.appendChild(input);
+            }
+        });
         await L('#note-refund-reason').fill('Pelanggan membatalkan pembelian');
         await submit('#note-refund-submit');
         assert.equal(
@@ -339,28 +352,29 @@ group('A', [[8000, 10000, 12000], [0, 1], methods, [true, false]], async (s, pri
     await s.p.reload();
     await s.detail(10000, 0, 0);
     await s.checkMoney('[data-payment-aggregate=refunded]', 10000);
-    s.stock('kampas', ret ? 20 : 19);
+    s.stock('kampas', 19);
     assert.equal(sql('SELECT note_state FROM notes'), 'refunded');
 });
 group('B', [[9000, 12000, 15000], [0, 1, 2], methods, methods], async (s, price, day, first, last) => {
     await s.create();
     await s.add('Lampu');
-    await s.save(12000, 5000, first);
+    await s.add('Servis ringan');
+    await s.save(19000, 12000, first);
     await s.open();
-    await s.detail(12000, 5000, 7000);
+    await s.detail(19000, 12000, 7000);
     if (price !== 12000) await s.master('Lampu', price);
     await s.nextDay(day);
     await s.open();
-    await s.detail(12000, 5000, 7000);
+    await s.detail(19000, 12000, 7000);
     await s.settle(7000, last);
     await s.p.reload();
-    await s.detail(12000, 12000, 0);
+    await s.detail(19000, 19000, 0);
     s.stock('lampu', 19);
     assert.equal(
         sql(
             'SELECT COUNT(*), SUM(amount_rupiah), DATEDIFF(MAX(paid_at), MIN(paid_at)) FROM customer_payments',
         ),
-        '2\t12000\t' + day,
+        '2\t19000\t' + day,
     );
 });
 group(
@@ -373,8 +387,8 @@ group(
     async (s, paid, b, day) => {
         const item = { 4000: 'Ring', 6000: 'Mur', 9000: 'Baut', 12000: 'Seal', 15000: 'Karet' }[b];
         await s.create();
-        await s.add('Lampu');
-        await s.save(12000, paid);
+        await s.add(paid === 6000 ? 'Servis ringan' : 'Lampu');
+        await s.save(paid === 6000 ? 7000 : 12000, paid);
         await s.nextDay(day);
         await s.open();
         await s.edit(paid === 12000);
@@ -407,7 +421,7 @@ group(
     'D',
     [
         [90000, 100000, 120000],
-        [60000, 100000, 125000],
+        [107274, 110000, 125000],
         [1, 3],
         [false, true],
     ],
@@ -445,8 +459,8 @@ group(
         if (separate) await s.open(s.name + '-new');
         await s.p.reload();
         await s.detail(total, total, 0);
-        s.stock('kabel', 20);
-        s.stock('rantai', 20);
+        s.stock('kabel', separate ? 19 : 20);
+        s.stock('rantai', separate ? 19 : 20);
         s.stock('primitive-q', 23 - 2 * (1 + n));
         assert.equal(
             Number(sql('SELECT SUM(amount_rupiah) FROM customer_payments')),
@@ -501,10 +515,10 @@ group(
         await s.edit();
         if (increment) await s.click('[data-qty-increment]:visible');
         else await s.add('Lampu');
-        const total = price + 12000;
-        await s.save(total, 0, 'cash', 5000);
+        const total = price + 19000;
+        await s.save(total, 0, 'cash', 12000);
         await s.p.reload();
-        await s.detail(total, 5000, total - 5000);
+        await s.detail(total, 12000, total - 12000);
         s.stock('lampu', 18);
         assert.equal(
             sql(
@@ -514,12 +528,14 @@ group(
         );
     },
 );
-async function lamp(s, paid = 5000) {
+async function lamp(s, paid = 12000, withService = arguments.length === 1) {
     await s.create();
     await s.add('Lampu');
-    await s.save(12000, paid);
+    if (withService) await s.add('Servis ringan');
+    const total = withService ? 19000 : 12000;
+    await s.save(total, paid);
     await s.open();
-    await s.detail(12000, paid, 12000 - paid);
+    await s.detail(total, paid, total - paid);
 }
 function edge(id, run) {
     cases.push({ id, run });
@@ -527,24 +543,25 @@ function edge(id, run) {
 edge('G01', async (s) => {
     await lamp(s);
     await s.p.reload();
-    await s.detail(12000, 5000, 7000);
+    await s.detail(19000, 12000, 7000);
     await s.edit();
     await s.add('Ring');
-    await s.save(16000, 0, 'cash', 5000);
+    await s.save(23000, 0, 'cash', 12000);
     await s.p.reload();
-    await s.detail(16000, 5000, 11000);
+    await s.detail(23000, 12000, 11000);
     assert.equal(sql('SELECT COUNT(*) FROM customer_payments'), '1');
 });
 edge('G02', async (s) => {
     await s.create();
     await s.add('Lampu');
+    await s.add('Servis ringan');
     await s.click('#workspace-open-payment-dialog');
     await s.click('#workspace-payment-choice-partial');
-    await s.L('#inline_payment_amount_paid_display').fill('5000');
+    await s.L('#inline_payment_amount_paid_display').fill('12000');
     await s.L('#workspace-payment-submit-transfer').dblclick();
     await s.p.waitForURL((u) => !u.pathname.endsWith('/create'));
     await s.open();
-    await s.detail(12000, 5000, 7000);
+    await s.detail(19000, 12000, 7000);
     s.stock('lampu', 19);
     assert.equal(sql('SELECT COUNT(*) FROM customer_payments'), '1');
 });
@@ -560,7 +577,7 @@ edge('G03', async (s) => {
     await s.open('Berikutnya');
     await s.detail(6000, 6000, 0);
     assert.equal(sql('SELECT COUNT(*) FROM notes'), '2');
-    s.stock('lampu', 20);
+    s.stock('lampu', 19);
 });
 edge('G04', async (s) => {
     await s.create();
@@ -575,19 +592,19 @@ edge('G04', async (s) => {
     await s.refund(['Lampu'], 12000);
     await s.open();
     await s.detail(22000, 0, 0);
-    s.stock('kampas', 20);
-    s.stock('lampu', 20);
+    s.stock('kampas', 19);
+    s.stock('lampu', 19);
 });
 edge('G05', async (s) => {
     await lamp(s);
-    assert.equal(await s.L('[data-refund-row="1"]:visible').count(), 0);
     await s.edit();
+    await s.remove(1);
     await s.add('Ring');
     await s.remove(0);
-    await s.save(4000, 0, 'cash', 5000);
+    await s.save(4000, 0, 'cash', 12000);
     await s.p.reload();
     await s.detail(4000, 4000, 0);
-    await s.checkMoney('[data-payment-aggregate=revision_refunded]', 1000);
+    await s.checkMoney('[data-payment-aggregate=revision_refunded]', 8000);
     assert.equal(sql('SELECT COUNT(*) FROM customer_refunds'), '0');
 });
 edge('G06', async (s) => {
@@ -597,7 +614,7 @@ edge('G06', async (s) => {
     await s.detail(12000, 0, 0);
     assert.equal(await s.L('[data-refund-row="1"]:visible').count(), 0);
     assert.equal(sql('SELECT COUNT(*) FROM customer_refunds'), '1');
-    s.stock('lampu', 20);
+    s.stock('lampu', 19);
 });
 edge('G08', async (s) => {
     await lamp(s);
@@ -606,7 +623,7 @@ edge('G08', async (s) => {
     assert.equal(await s.p.getByText('Edit Nota', { exact: true }).count(), 0);
     await s.settle(7000);
     await s.p.reload();
-    await s.detail(12000, 12000, 0);
+    await s.detail(19000, 19000, 0);
 });
 edge('G09', async (s) => {
     await lamp(s);
@@ -615,10 +632,10 @@ edge('G09', async (s) => {
     await s.edit();
     await s.add('Ring');
     await s.nextDay(2);
-    await s.save(16000, 0, 'cash', 5000);
+    await s.save(23000, 0, 'cash', 12000);
     await s.p.getByText('Akses Ditolak', { exact: true }).waitFor();
     await s.open();
-    await s.detail(12000, 5000, 7000);
+    await s.detail(19000, 12000, 7000);
     s.stock('ring', 20);
 });
 edge('G10', async (s) => {
@@ -635,11 +652,11 @@ edge('G10', async (s) => {
         .filter({ hasText: /^0$/ })
         .waitFor({ timeout: 5000 });
     await tab.close();
-    await s.save(16000, 0, 'cash', 5000);
-    await s.L('.alert-danger:visible').first().waitFor();
+    await s.save(23000, 0, 'cash', 12000);
+    await s.L('[data-workspace-error]:visible').first().waitFor();
     assert.equal(await s.p.getByText('Produk belum dipilih', { exact: true }).count(), 0);
     await s.open();
-    await s.detail(12000, 12000, 0);
+    await s.detail(19000, 19000, 0);
     s.stock('ring', 20);
 });
 edge('G12', async (s) => {
@@ -723,6 +740,7 @@ edge('G11', async (s) => {
     s.stock('primitive-q', 6);
     await lamp(s);
     await s.edit();
+    await s.remove(1);
     await s.remove(0);
     for (let i = 0; i < 3; i++) await s.add('QA package');
     const other = await s.otherCashier();
@@ -739,11 +757,11 @@ edge('G11', async (s) => {
     await other.waitForURL((u) => !u.pathname.endsWith('/create'));
     await other.close();
     s.stock('primitive-q', 5);
-    await s.save(300000, 295000, 'transfer', 5000);
+    await s.save(300000, 288000, 'transfer', 12000);
     await s.L('[data-workspace-error]').waitFor();
     assert.match(await s.L('[data-workspace-error]').innerText(), /stok|stock/i);
     await s.open();
-    await s.detail(12000, 5000, 7000);
+    await s.detail(19000, 12000, 7000);
     s.stock('lampu', 19);
     s.stock('primitive-q', 5);
     assert.equal(sql('SELECT COUNT(*) FROM customer_payments'), '3');
@@ -751,13 +769,13 @@ edge('G11', async (s) => {
 edge('G14', async (s) => {
     await s.create();
     await s.add('QA package');
-    await s.save(100000, 50000);
+    await s.save(100000, 60000);
     await s.nextDay(1);
     await s.master('QA package', 120000, 3);
     await s.open();
     await s.edit();
     for (let i = 0; i < 3; i++) await s.add('QA package');
-    await s.save(460000, 410000, 'cash', 50000);
+    await s.save(460000, 400000, 'cash', 60000);
     await s.p.reload();
     await s.detail(460000, 460000, 0);
     s.stock('primitive-q', 12);
@@ -797,9 +815,14 @@ edge('H01', async ({ p, admin, stock }) => {
         await page.click('[data-add-item-type=product]');
         await page.fill('[data-product-search]:visible', 'Lampu');
         await page.locator('.workspace-search-result:visible').filter({ hasText: 'Lampu' }).first().click();
+        if (!paid) {
+            await page.click('[data-add-item-type=service]');
+            await page.fill('[data-service-search]:visible', 'Servis ringan');
+            await page.click('[data-service-choice]:visible');
+        }
         await page.click('#workspace-open-payment-dialog');
         await page.click('#workspace-payment-choice-' + (paid ? 'full' : 'partial'));
-        if (!paid) await page.fill('#inline_payment_amount_paid_display', '5000');
+        if (!paid) await page.fill('#inline_payment_amount_paid_display', '12000');
         await page.click('#workspace-payment-submit-transfer');
         await page.waitForURL((url) => url.pathname === '/' + role + '/notes');
         await page.getByText(name, { exact: true }).first().waitFor();
@@ -850,20 +873,21 @@ edge('H02', async (s) => {
     await s.create();
     await s.add('Lampu');
     await s.add('Kampas');
-    await s.save(22000, 5000);
+    await s.add('Servis ringan');
+    await s.save(29000, 22000);
     await s.master('Lampu', 18000);
     await s.open();
     await s.edit();
     await s.remove(0);
     await s.add('Karet');
-    await s.save(25000, 0, 'cash', 5000);
-    await s.detail(25000, 5000, 20000);
+    await s.save(32000, 0, 'cash', 22000);
+    await s.detail(32000, 22000, 10000);
     await s.edit();
     await s.L('#note_revision_reason').fill('Tambah lampu baru');
     await s.add('Lampu');
-    await s.save(43000, 38000, 'cash', 5000);
+    await s.save(50000, 28000, 'cash', 22000);
     await s.p.reload();
-    await s.detail(43000, 43000, 0);
+    await s.detail(50000, 50000, 0);
     const history = s.L('[data-note-desktop-panel="history-main"]');
     await history.locator('summary').first().click();
     const versions = history.locator('.note-detail-version-row');
@@ -880,7 +904,7 @@ edge('H02', async (s) => {
             ['removed', /−[\s\S]*Lampu × 1[\s\S]*Rp 12\.000/],
             ['added', /\+[\s\S]*Karet × 1[\s\S]*Rp 15\.000/],
             ['same', /Kampas × 1[\s\S]*Rp 10\.000/],
-        ]) assert.match(await version.locator('[data-change=' + key + ']').innerText(), text);
+        ]) assert.match((await version.locator('[data-change=' + key + ']').allInnerTexts()).join(' '), text);
         assert.equal(await version.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), true);
     };
     await history.locator('#nota-v2 summary').click();
@@ -930,6 +954,8 @@ edge('H02', async (s) => {
     s.stock('karet', 19);
 });
 
+require('./test-service-deposits.cjs')(edge, sql);
+require('./test-transaction-reports.cjs')(edge,sql);
 (async () => {
     mkdirSync(JOURNEY_OUTPUT, { recursive: true });
     const browser = await chromium.launch({

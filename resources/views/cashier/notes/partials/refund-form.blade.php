@@ -11,7 +11,7 @@
 
     <div class="card-body">
         @if ($errors->has('refund') || $errors->has('selected_row_ids') || $errors->has('customer_payment_id') || $errors->has('amount_rupiah') || $errors->has('refunded_at') || $errors->has('reason'))
-            <div class="alert alert-danger py-2 px-3 mb-3">
+            <div class="alert alert-info py-2 px-3 mb-3">
                 @if ($errors->has('refund'))
                     <div>{{ $errors->first('refund') }}</div>
                 @endif

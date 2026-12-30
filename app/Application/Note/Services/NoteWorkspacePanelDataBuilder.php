@@ -12,6 +12,7 @@ final class NoteWorkspacePanelDataBuilder
 {
     public function __construct(
         private readonly NoteCurrentRevisionResolver $currentRevision,
+        private readonly ServiceCancellation $cancellations,
         private readonly NoteReaderPort $notes,
         private readonly CurrentRevisionRowSettlementProjector $settlements,
         private readonly CurrentRevisionDetailRowMapper $rows,
@@ -29,13 +30,25 @@ final class NoteWorkspacePanelDataBuilder
         $revision = $this->currentRevision->resolveOrFail($normalized);
         $lines = $revision->lines();
 
-        $rows = $this->rows->map(
-            $lines,
-            $this->settlements->build($revision->noteRootId(), $lines),
-        );
+        $settlements = $this->settlements->build($revision->noteRootId(), $lines);
+        $rows = $this->rows->map($lines, $settlements);
+        $note = $this->notes->getById($normalized);
+        $preview = $note ? $this->cancellations->preview($note, $settlements) : [];
+        foreach ($rows as $i => $row) {
+            $amounts = $preview[$row['id']] ?? null;
+            if (($settlements[$row['id']]['settlement_label'] ?? '') === 'refund') {
+                $rows[$i]['status'] = 'canceled';
+                $rows[$i]['refund_preview_label'] = 'Rincian sudah dibatalkan.';
+            } elseif ($amounts !== null && $row['line_status'] !== 'refund') {
+                $rows[$i]['can_refund'] = true;
+                $rows[$i]['refund_impact']['refund_amount_rupiah'] = $amounts['refund'];
+                $rows[$i]['refund_preview_label'] = 'Untuk barang Rp'.number_format($amounts['retained'], 0, ',', '.')
+                    .'. Uang kembali Rp'.number_format($amounts['refund'], 0, ',', '.').'.';
+            }
+        }
 
         // Snapshot values remain history; cancelled roots have no current row rights.
-        if ($this->notes->getById($normalized)?->isCancelled()) {
+        if ($note?->isCancelled()) {
             $rows = array_map(static fn (array $row): array => array_replace($row, [
                 'status' => 'canceled', 'line_status' => 'canceled', 'settlement_label' => 'Dibatalkan',
                 'outstanding_rupiah' => 0, 'can_edit' => false, 'can_pay' => false,

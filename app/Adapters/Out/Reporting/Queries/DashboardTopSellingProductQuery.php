@@ -34,6 +34,8 @@ final class DashboardTopSellingProductQuery
                     $join->on('reversal_movements.source_id', '=', 'stock_lines.id');
                 }
             )
+            ->where('work_items.status', '<>', 'canceled')
+            ->where('notes.note_state', '<>', 'cancelled')
             ->whereBetween('notes.transaction_date', [$fromTransactionDate, $toTransactionDate])
             ->selectRaw(
                 "stock_lines.product_id as product_id,

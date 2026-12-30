@@ -23,6 +23,9 @@ final class PrimitiveCancelCorrectionVersionChainFeatureTest extends TestCase
 
     public function test_chain_c_draft_unpaid_removal_new_revision_work_and_paid_refund_are_distinct(): void
     {
+        // Alternate workshop: accepted goods go back into stock.
+        $returns = new \App\Core\Payment\Policies\RefundPolicy(returnToStock: true);
+        $this->app->instance($returns::class, $returns);
         $this->preparePrimitiveFixture();
         $cashier = $this->loginAsKasir();
         $items = array_slice($this->primitiveItems(), 0, 2);

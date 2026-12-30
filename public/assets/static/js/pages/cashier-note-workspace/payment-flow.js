@@ -134,13 +134,18 @@
   const grandTotal = () =>
     currentRows().reduce((sum, item) => sum + Number(item?.total || 0), 0);
 
-  const productDefaultAmount = (total) => {
+  const productTotal = () => {
     const productTotal = currentRows().reduce(
       (sum, item) => sum + Number(item?.productTotal || 0),
       0
     );
 
-    return productTotal > 0 && productTotal < total ? productTotal : 0;
+    return productTotal;
+  };
+
+  const productDefaultAmount = () => {
+    const config = byId("workspace-payment-modal")?.dataset;
+    return Math.max(Number(config?.dpFloor || 1), config?.dpCoversParts === "1" ? productTotal() : 0);
   };
 
   const partialAmount = (total) => {
@@ -180,7 +185,7 @@
     document
       .querySelectorAll("[data-workspace-client-invalid='1']")
       .forEach((element) => {
-        element.classList.remove("is-invalid");
+        element.classList.remove("border-info");
         delete element.dataset.workspaceClientInvalid;
       });
   };
@@ -198,7 +203,7 @@
     if (!alert) {
       alert = document.createElement("div");
       alert.id = "workspace-client-validation-error";
-      alert.className = "alert alert-danger";
+      alert.className = "alert alert-info";
       alert.setAttribute("role", "alert");
       form.prepend(alert);
     }
@@ -207,7 +212,7 @@
     alert.scrollIntoView({ behavior: "smooth", block: "center" });
 
     if (target instanceof HTMLElement) {
-      target.classList.add("is-invalid");
+      target.classList.add("border-info");
       target.dataset.workspaceClientInvalid = "1";
       focusElement(target);
     }
@@ -416,7 +421,8 @@
       return baseInvalid;
     }
 
-    if (choice === "partial" && backendSettlementContext()?.netPaid > 0) return true;
+    if (choice === "partial" && (backendSettlementContext()?.netPaid > 0 ||
+        productTotal() >= total || productDefaultAmount() >= total)) return true;
 
     if (["full", "partial"].includes(choice)) {
       return baseInvalid || effectivePaymentTotal(total) <= 0;
@@ -434,6 +440,7 @@
       button.classList.toggle("text-white", active);
       button.classList.toggle("btn-outline-secondary", !active);
       button.classList.toggle("shadow-sm", active);
+      if (button.dataset.paymentChoice === "partial") button.classList.toggle("d-none", disabled);
       button.disabled = disabled;
       button.setAttribute("aria-disabled", disabled ? "true" : "false");
     });
@@ -703,7 +710,9 @@
     const cashButton = byId("workspace-payment-open-cash");
     const cashSubmitButton = byId("workspace-payment-submit-cash");
 
-    const partialInvalid = NS.paymentState.mode === "partial" && payable <= 0;
+    setText("dp-minimum", productDefaultAmount());
+    const partialInvalid = NS.paymentState.mode === "partial" &&
+      (payable < productDefaultAmount() || payable >= outstanding);
     const baseInvalid = total <= 0;
     const transferInvalid =
       baseInvalid ||

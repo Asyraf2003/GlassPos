@@ -22,7 +22,7 @@
                 @csrf
 
                 @if ($errors->has('payment'))
-                    <div class="alert alert-danger py-2 px-3 mb-3">
+                    <div class="alert alert-info py-2 px-3 mb-3">
                         {{ $errors->first('payment') }}
                     </div>
                 @endif

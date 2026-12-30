@@ -34,8 +34,8 @@ final class ServicePackageProfitBreakdownUiScenarioMatrixFeatureTest extends Tes
         $response->assertOk();
         $response->assertSee('Laba Paket Service');
         $response->assertSee('Hutang lalu lunas');
-        $response->assertSee('Refund Komponen Produk');
-        $response->assertSee('Refund Komponen Service');
+        $response->assertSee('Uang Barang yang Dikembalikan');
+        $response->assertSee('Uang Jasa yang Dikembalikan');
 
         $response->assertSee('Rp 450.000');
         $response->assertSee('Rp 250.000');

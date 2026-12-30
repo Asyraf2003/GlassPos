@@ -19,11 +19,10 @@ final class CreateTransactionWorkspaceInlinePaymentAmountResolver
         private readonly CustomerRefundReaderPort $refunds,
         private readonly NoteRevisionSurplusDispositionReaderPort $surplusDue,
         private readonly NoteRevisionSurplusRefundPaymentReaderPort $surplusPaid,
+        private readonly ?\App\Ports\Out\Payment\DepositPort $deposits = null,
+        private readonly \App\Core\Payment\Policies\DepositPolicy $depositPolicy = new \App\Core\Payment\Policies\DepositPolicy(),
     ) {}
 
-    /**
-     * @param  array<string, mixed>  $payment
-     */
     public function resolve(Note $note, array $payment): int
     {
         $decision = (string) ($payment['decision'] ?? 'skip');
@@ -36,6 +35,10 @@ final class CreateTransactionWorkspaceInlinePaymentAmountResolver
         };
 
         PaymentAllocationPolicy::assertSettlement($note->totalRupiah()->amount() - $outstandingAmount, $outstandingAmount, $amount);
+
+        if ($amount < $outstandingAmount) {
+            $this->depositPolicy->check($note, $amount);
+        }
 
         return $amount;
     }
@@ -90,7 +93,7 @@ final class CreateTransactionWorkspaceInlinePaymentAmountResolver
             $this->surplusDue->sumActiveRefundDueAmountByNoteRootId($note->id()),
             $this->surplusPaid->sumActiveAmountByNoteRootId($note->id()),
         );
-        $netPaid = max(max($allocated, $grossPaid) - $refunded - $committedSurplus, 0);
+        $netPaid = max(max($allocated, $grossPaid) - $refunded - array_sum($this->deposits?->retained($note->id()) ?? []) - $committedSurplus, 0);
 
         return max($note->totalRupiah()->amount() - $netPaid, 0);
     }

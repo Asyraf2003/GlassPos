@@ -67,7 +67,7 @@
         const qty = digits(input.value);
         const invalid = available > 0 && qty > available;
 
-        input.classList.toggle("is-invalid", invalid);
+        input.classList.toggle("border-info", invalid);
         error.classList.toggle("d-none", !invalid);
       });
 
@@ -82,7 +82,7 @@
     const qty = digits(input.value);
     const invalid = available > 0 && qty > available;
 
-    input.classList.toggle("is-invalid", invalid);
+    input.classList.toggle("border-info", invalid);
     error.classList.toggle("d-none", !invalid);
   };
 

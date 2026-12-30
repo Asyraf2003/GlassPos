@@ -23,7 +23,8 @@ final class RefundImpactPayloadBuilderTest extends TestCase
             new RefundImpactReturnsMapper(
                 new RefundImpactProductLabelResolver($this->products()),
                 new RefundImpactSourceValueReader(),
-            )
+            ),
+            new \App\Core\Payment\Policies\RefundPolicy(returnToStock: true),
         );
 
         $impact = $builder->fromRevisionPayload([
@@ -54,7 +55,8 @@ final class RefundImpactPayloadBuilderTest extends TestCase
             new RefundImpactReturnsMapper(
                 new RefundImpactProductLabelResolver($this->products()),
                 new RefundImpactSourceValueReader(),
-            )
+            ),
+            new \App\Core\Payment\Policies\RefundPolicy(returnToStock: true),
         );
 
         $impact = $builder->fromRevisionPayload([

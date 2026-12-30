@@ -15,7 +15,7 @@
           name="idempotency_key"
           value="{{ old('idempotency_key', $refundModalConfig['idempotency_key'] ?? '') }}"
         >
-        <input type="hidden" id="refund_amount_rupiah" value="">
+        <input type="hidden" id="refund_amount_rupiah" name="expected_refund_rupiah" value="">
 
         <div class="modal-body">
           <div class="row g-4 align-items-start">
@@ -24,7 +24,7 @@
                 <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
                   <div>
                     <div class="fw-semibold">Rincian Terpilih</div>
-                    <div class="small text-muted">Hanya rincian yang Anda klik akan diproses. Hanya rincian lunas yang dapat direfund. Pilih keputusan pengembalian barang untuk setiap rincian stok.</div>
+                    <div class="small text-muted">Periksa jumlah yang kembali ke pelanggan sebelum membatalkan rincian.</div>
                   </div>
                   <span class="badge border" id="refund-modal-selected-count">0</span>
                 </div>
@@ -70,7 +70,7 @@
                 <div class="border rounded p-3">
                   <div class="fw-semibold mb-2">Komponen Luar Dinetralkan</div>
                   <div id="refund-modal-external-returns" class="d-flex flex-column gap-2">
-                    <div class="small text-muted">Tidak ada komponen luar yang dinetralkan.</div>
+                    <div class="small text-muted">Tidak ada pembelian luar.</div>
                   </div>
                 </div>
 

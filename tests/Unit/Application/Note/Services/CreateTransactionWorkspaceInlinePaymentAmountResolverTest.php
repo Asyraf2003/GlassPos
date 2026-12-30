@@ -81,13 +81,17 @@ final class CreateTransactionWorkspaceInlinePaymentAmountResolverTest extends Te
 
     private function note(int $total): Note
     {
-        return Note::rehydrate(
+        $note = Note::rehydrate(
             'note-1',
             'Budi',
             null,
             new DateTimeImmutable('2026-04-15'),
             Money::fromInt($total),
         );
+        $detail = \App\Core\Note\WorkItem\ServiceDetail::create('Jasa', Money::fromInt($total), 'none');
+        $note->replaceWorkItems([\App\Core\Note\WorkItem\WorkItem::createServiceOnly('item', 'note-1', 1, $detail)]);
+
+        return $note;
     }
 
     private function payments(int $allocated, int $gross): PaymentAllocationReaderPort

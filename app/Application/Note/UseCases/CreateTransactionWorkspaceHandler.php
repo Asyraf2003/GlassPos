@@ -36,21 +36,18 @@ final class CreateTransactionWorkspaceHandler
         private readonly AuditLogPort $audit,
         private readonly NoteHistoryProjectionService $projection,
         private readonly CreateTransactionWorkspaceInitialRevisionBootstrapper $initialRevision,
-    ) {
-    }
+    ) {}
 
     public function handle(array $payload, string $sourceChannel = 'transaction_workspace'): Result
     {
-        $started = false;
         $replayed = $this->idempotency->replay($payload);
 
         if ($replayed !== null) {
             return $replayed;
         }
 
+        $this->transactions->begin();
         try {
-            $this->transactions->begin();
-            $started = true;
             $this->idempotency->start($payload);
 
             $note = $this->noteFactory->make((array) ($payload['note'] ?? []));
@@ -68,15 +65,10 @@ final class CreateTransactionWorkspaceHandler
             ];
 
             $paymentSummary = $this->payments->record($note, $payload['inline_payment'] ?? [], $auditContext);
-            $this->audit->record(
-                'transaction_workspace_created',
-                $auditContext + $this->auditPayloads->build(
-                    $note,
-                    $persistedItems->itemsCount(),
-                    $paymentSummary,
-                    $persistedItems->packageAllocations()
-                )
+            $details = $this->auditPayloads->build(
+                $note, $persistedItems->itemsCount(), $paymentSummary, $persistedItems->packageAllocations(),
             );
+            $this->audit->record('transaction_workspace_created', $auditContext + $details);
 
             $this->projection->syncNote($note->id());
 
@@ -95,15 +87,11 @@ final class CreateTransactionWorkspaceHandler
 
             return $this->idempotency->replay($payload) ?? throw $e;
         } catch (DomainException $e) {
-            if ($started) {
-                $this->transactions->rollBack();
-            }
+            $this->transactions->rollBack();
 
             return Result::failure($e->getMessage(), ['note' => ['INVALID_WORKSPACE']]);
         } catch (Throwable $e) {
-            if ($started) {
-                $this->transactions->rollBack();
-            }
+            $this->transactions->rollBack();
 
             throw $e;
         }

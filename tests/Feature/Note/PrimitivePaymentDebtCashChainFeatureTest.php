@@ -24,6 +24,9 @@ final class PrimitivePaymentDebtCashChainFeatureTest extends TestCase
 
     public function test_chain_a_rejects_repeated_dp_revision_and_final_cash_preserve_money_events(): void
     {
+        // Alternate workshop: a small first deposit is accepted.
+        $policy = new \App\Core\Payment\Policies\DepositPolicy(coverProducts: false);
+        $this->app->instance($policy::class, $policy);
         $this->preparePrimitiveFixture();
         $cashier = $this->loginAsKasir();
         $payload = $this->primitiveWorkspace($this->primitiveItems(), 'chain-a-create');

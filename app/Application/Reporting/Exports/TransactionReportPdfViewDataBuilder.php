@@ -29,7 +29,7 @@ final class TransactionReportPdfViewDataBuilder
             'periodLabelCaption' => $periodContext['label'],
             'periodLabel' => $periodContext['value'],
             'generatedAt' => $this->clock->now()->format('d/m/Y H:i'),
-            'detailTables' => [['title' => 'Rincian', 'columns' => ['date' => 'Tanggal Nota', 'note_id' => 'ID Nota', 'customer_name' => 'Pelanggan', 'total' => 'Nilai Nota', 'paid' => 'Pembayaran Nota', 'refund' => 'Refund', 'refund_due' => 'Wajib Refund', 'surplus_refund_paid' => 'Refund Kelebihan', 'remaining_refund_due' => 'Sisa Refund', 'net_paid' => 'Bersih', 'outstanding' => 'Sisa Tagihan', 'status' => 'Status'],
+            'detailTables' => [['title' => 'Rincian', 'columns' => ['date' => 'Tanggal Nota', 'note_id' => 'ID Nota', 'customer_name' => 'Pelanggan', 'total' => 'Nilai Nota', 'paid' => 'Pembayaran Nota', 'refund' => 'Refund', 'refund_due' => 'Harus Dikembalikan', 'surplus_refund_paid' => 'Kelebihan yang Sudah Dikembalikan', 'remaining_refund_due' => 'Sisa Refund', 'net_paid' => 'Bersih', 'outstanding' => 'Sisa Tagihan', 'status' => 'Status'],
                 'rows' => array_map(fn (array $row): array => $this->rowData($row), $rows)]],
             'summaryItems' => $this->summaryItems($summary),
             'rows' => array_map(fn (array $row): array => $this->rowData($row), $rows),
@@ -47,7 +47,7 @@ final class TransactionReportPdfViewDataBuilder
             ['label' => 'Kelebihan Bayar Sudah Dikembalikan', 'value' => $this->rupiah($summary['surplus_refund_paid_rupiah'] ?? 0)],
             ['label' => 'Sisa Refund Belum Dibayar', 'value' => $this->rupiah($summary['remaining_refund_due_rupiah'] ?? 0)],
             ['label' => 'Uang Bersih Diterima', 'value' => $this->rupiah($summary['net_cash_collected_rupiah'] ?? 0)],
-            ['label' => 'Sisa Tagihan Customer', 'value' => $this->rupiah($summary['outstanding_rupiah'] ?? 0)],
+            ['label' => 'Sisa Tagihan Pelanggan', 'value' => $this->rupiah($summary['outstanding_rupiah'] ?? 0)],
         ];
     }
 

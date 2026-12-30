@@ -56,6 +56,12 @@ final class HistoricalPackageFactsQuery
             $bucket = $type === 'service_fee' ? 'service' : 'product';
             $totals[$id][$bucket] += (int) $row->refunded_amount_rupiah;
         }
+        $waived = DB::table('service_cancellations')->whereIn('work_item_id', $workItemIds)
+            ->where('cancelled_on', '<=', $asOfDate)->pluck('waived_rupiah', 'work_item_id');
+        foreach ($waived as $id => $amount) {
+            $totals[$id] ??= ['product' => 0, 'service' => 0];
+            $totals[$id]['waived'] = (int) $amount;
+        }
         return $totals;
     }
 }

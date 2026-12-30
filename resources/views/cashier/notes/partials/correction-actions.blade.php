@@ -23,7 +23,7 @@
                                 || $errors->has('correction')
                             )
                         )
-                            <div class="alert alert-danger py-2 px-3 mb-3">
+                            <div class="alert alert-info py-2 px-3 mb-3">
                                 @if ($errors->has('line_no'))
                                     <div>{{ $errors->first('line_no') }}</div>
                                 @endif
@@ -111,7 +111,7 @@
                                 || $errors->has('correction')
                             )
                         )
-                            <div class="alert alert-danger py-2 px-3 mb-3">
+                            <div class="alert alert-info py-2 px-3 mb-3">
                                 @if ($errors->has('line_no'))
                                     <div>{{ $errors->first('line_no') }}</div>
                                 @endif

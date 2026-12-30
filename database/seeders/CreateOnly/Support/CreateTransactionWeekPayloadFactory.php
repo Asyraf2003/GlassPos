@@ -75,7 +75,7 @@ final class CreateTransactionWeekPayloadFactory
                 'decision' => 'pay_partial',
                 'payment_method' => 'transfer',
                 'paid_at' => CreateOnlySeedCalendar::currentMonthDate($day),
-                'amount_paid_rupiah' => 100000,
+                'amount_paid_rupiah' => 120000,
             ],
         ];
     }

@@ -21,6 +21,7 @@ final class RecordClosedNoteRefundRequest extends FormRequest
         return [
             'selected_row_ids' => ['required', 'array', 'min:1'],
             'selected_row_ids.*' => ['string', 'distinct'],
+            'expected_refund_rupiah' => ['sometimes', 'integer', 'min:0'],
             'stock_returns' => ['sometimes', 'array'],
             'stock_returns.*' => ['required', 'boolean'],
             'refunded_at' => ['required', 'date_format:Y-m-d'],

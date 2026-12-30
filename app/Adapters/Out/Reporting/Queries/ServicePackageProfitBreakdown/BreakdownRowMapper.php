@@ -14,9 +14,12 @@ final class BreakdownRowMapper
         $partsTotal = (int) $row->parts_total_rupiah;
         $serviceFee = (int) $row->service_price_rupiah;
         $storeServiceProfit = (int) $row->package_profit_rupiah;
+        [$serviceFee, $storeServiceProfit] = \App\Core\Reporting\PackageServiceShare::afterRefund(
+            $serviceFee, $storeServiceProfit, (int) $row->refunded_service_component_rupiah,
+        );
         $totalServiceComponent = $serviceFee + $storeServiceProfit;
         $sparepartCogs = (int) $row->sparepart_cogs_rupiah;
-        $sparepartMargin = $partsTotal - $sparepartCogs;
+        $sparepartMargin = $partsTotal - (int) $row->refunded_product_component_rupiah - $sparepartCogs;
 
         return [
             'note_id' => (string) $row->note_id,
