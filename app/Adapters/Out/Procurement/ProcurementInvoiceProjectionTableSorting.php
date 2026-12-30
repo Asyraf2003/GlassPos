@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adapters\Out\Procurement;
 
+use App\Adapters\Out\Shared\SqlLikeEscaper;
 use App\Application\Procurement\DTO\ProcurementInvoiceTableQuery;
 use Illuminate\Database\Query\Builder;
 
@@ -33,6 +34,7 @@ final class ProcurementInvoiceProjectionTableSorting
     private function relevance(Builder $query, string $keyword): Builder
     {
         $term = mb_strtolower(trim($keyword), 'UTF-8');
+        $prefix = SqlLikeEscaper::prefix($term);
 
         return $query->orderByRaw(
             'CASE '
@@ -41,7 +43,7 @@ final class ProcurementInvoiceProjectionTableSorting
             . 'WHEN LOWER(supplier_invoice_list_projection.supplier_nama_pt_pengirim_snapshot) = ? THEN 2 '
             . 'WHEN LOWER(supplier_invoice_list_projection.supplier_nama_pt_pengirim_snapshot) LIKE ? THEN 3 '
             . 'ELSE 4 END',
-            [$term, $term . '%', $term, $term . '%'],
+            [$term, $prefix, $term, $prefix],
         )->orderByDesc('supplier_invoice_list_projection.shipment_date')
             ->orderBy('supplier_invoice_list_projection.supplier_invoice_id');
     }

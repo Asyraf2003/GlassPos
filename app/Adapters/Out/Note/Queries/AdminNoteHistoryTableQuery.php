@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adapters\Out\Note\Queries;
 
+use App\Adapters\Out\Shared\SqlLikeEscaper;
 use App\Ports\Out\Note\AdminNoteHistoryTableReaderPort;
 use Illuminate\Support\Facades\DB;
 
@@ -38,13 +39,14 @@ final class AdminNoteHistoryTableQuery implements AdminNoteHistoryTableReaderPor
 
         if ($criteria->sortBy === 'relevance' && $criteria->search !== '') {
             $term = mb_strtolower($criteria->search, 'UTF-8');
+            $prefix = SqlLikeEscaper::prefix($term);
             $builder->orderByRaw(
                 'CASE WHEN LOWER(note_history_projection.note_id) = ? THEN 0 '
                 .'WHEN LOWER(note_history_projection.note_id) LIKE ? THEN 1 '
                 .'WHEN note_history_projection.customer_name_normalized = ? THEN 2 '
                 .'WHEN note_history_projection.customer_name_normalized LIKE ? THEN 3 '
                 .'WHEN note_history_projection.customer_phone = ? THEN 4 ELSE 5 END',
-                [$term, $term.'%', $term, $term.'%', $criteria->search],
+                [$term, $prefix, $term, $prefix, $criteria->search],
             )->orderByDesc('notes.created_at');
         } else {
             $builder->orderBy($this->sortColumn($criteria->sortBy), $criteria->sortDir);

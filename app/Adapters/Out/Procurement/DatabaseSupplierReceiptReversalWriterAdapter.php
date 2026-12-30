@@ -12,9 +12,14 @@ final class DatabaseSupplierReceiptReversalWriterAdapter implements SupplierRece
 {
     public function findReceiptSnapshotForReversal(string $supplierReceiptId): ?array
     {
-        $receipt = DB::table('supplier_receipts')
-            ->where('id', $supplierReceiptId)
-            ->first(['id', 'supplier_invoice_id']);
+        $query = DB::table('supplier_receipts')
+            ->where('id', $supplierReceiptId);
+
+        if (DB::transactionLevel() > 0) {
+            $query->lockForUpdate();
+        }
+
+        $receipt = $query->first(['id', 'supplier_invoice_id']);
 
         if ($receipt === null) {
             return null;

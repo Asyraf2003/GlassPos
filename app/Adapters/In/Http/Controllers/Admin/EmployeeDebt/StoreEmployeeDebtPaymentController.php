@@ -6,9 +6,10 @@ namespace App\Adapters\In\Http\Controllers\Admin\EmployeeDebt;
 
 use App\Adapters\In\Http\Requests\EmployeeFinance\PayEmployeeDebtRequest;
 use App\Application\EmployeeFinance\UseCases\PayEmployeeDebtHandler;
+use App\Core\Shared\Exceptions\DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
-use Throwable;
+use InvalidArgumentException;
 
 final class StoreEmployeeDebtPaymentController extends Controller
 {
@@ -26,7 +27,7 @@ final class StoreEmployeeDebtPaymentController extends Controller
                 isset($data['notes']) && $data['notes'] !== '' ? (string) $data['notes'] : null,
                 $request->user() !== null ? (string) $request->user()->getAuthIdentifier() : null,
             );
-        } catch (Throwable $e) {
+        } catch (DomainException|InvalidArgumentException $e) {
             $message = trim($e->getMessage()) !== '' ? $e->getMessage() : 'Pembayaran hutang gagal dicatat.';
 
             return back()

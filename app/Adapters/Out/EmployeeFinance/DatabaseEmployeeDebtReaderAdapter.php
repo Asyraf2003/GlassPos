@@ -16,10 +16,15 @@ final class DatabaseEmployeeDebtReaderAdapter implements EmployeeDebtReaderPort
 {
     public function findById(string $id): ?EmployeeDebt
     {
-        $row = DB::table('employee_debts')
+        $query = DB::table('employee_debts')
             ->select(['id', 'employee_id', 'total_debt', 'remaining_balance', 'status', 'notes'])
-            ->where('id', $id)
-            ->first();
+            ->where('id', $id);
+
+        if (DB::transactionLevel() > 0) {
+            $query->lockForUpdate();
+        }
+
+        $row = $query->first();
 
         if ($row === null) {
             return null;

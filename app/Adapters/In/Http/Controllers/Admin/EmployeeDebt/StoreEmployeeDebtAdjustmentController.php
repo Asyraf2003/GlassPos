@@ -6,9 +6,10 @@ namespace App\Adapters\In\Http\Controllers\Admin\EmployeeDebt;
 
 use App\Adapters\In\Http\Requests\EmployeeFinance\AdjustEmployeeDebtPrincipalRequest;
 use App\Application\EmployeeFinance\UseCases\AdjustEmployeeDebtPrincipalHandler;
+use App\Core\Shared\Exceptions\DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
-use Throwable;
+use InvalidArgumentException;
 
 final class StoreEmployeeDebtAdjustmentController extends Controller
 {
@@ -27,7 +28,7 @@ final class StoreEmployeeDebtAdjustmentController extends Controller
                 (string) $data['reason'],
                 (string) $request->user()->getAuthIdentifier(),
             );
-        } catch (Throwable $e) {
+        } catch (DomainException|InvalidArgumentException $e) {
             $message = trim($e->getMessage()) !== '' ? $e->getMessage() : 'Penambahan hutang gagal dicatat.';
 
             return back()

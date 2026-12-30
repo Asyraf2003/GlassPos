@@ -6,9 +6,10 @@ namespace App\Adapters\In\Http\Controllers\Admin\Payroll;
 
 use App\Adapters\In\Http\Requests\EmployeeFinance\DisbursePayrollRequest;
 use App\Application\EmployeeFinance\UseCases\DisbursePayrollHandler;
+use App\Core\Shared\Exceptions\DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
-use Throwable;
+use InvalidArgumentException;
 
 final class StorePayrollController extends Controller
 {
@@ -26,7 +27,7 @@ final class StorePayrollController extends Controller
                 (string) $data['mode_value'],
                 isset($data['notes']) && $data['notes'] !== '' ? (string) $data['notes'] : null,
             );
-        } catch (Throwable $e) {
+        } catch (DomainException|InvalidArgumentException $e) {
             $message = trim($e->getMessage()) !== '' ? $e->getMessage() : 'Pencairan gaji gagal dicatat.';
 
             return back()

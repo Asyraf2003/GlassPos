@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Adapters\Out\Expense\Concerns;
 
+use App\Adapters\Out\Shared\SqlLikeEscaper;
 use App\Application\Expense\DTO\ExpenseTableQuery;
 use Illuminate\Database\Query\Builder;
 
@@ -16,6 +17,8 @@ trait OperationalExpenseTableOrdering
 
         if ($query->sortBy() === 'relevance' && $query->q() !== null) {
             $keyword = mb_strtolower($query->q());
+            $prefix = SqlLikeEscaper::prefix($keyword);
+            $contains = SqlLikeEscaper::contains($keyword);
 
             return $builder
                 ->orderByRaw(
@@ -28,7 +31,7 @@ trait OperationalExpenseTableOrdering
                         WHEN LOWER(payment_method) LIKE ? THEN 5
                         ELSE 6
                     END',
-                    [$keyword, $keyword, $keyword.'%', $keyword.'%', '%'.$keyword.'%', '%'.$keyword.'%'],
+                    [$keyword, $keyword, $prefix, $prefix, $contains, $contains],
                 )
                 ->orderByDesc('expense_date')
                 ->orderByDesc('created_at')

@@ -6,9 +6,10 @@ namespace App\Adapters\In\Http\Controllers\Admin\Employee;
 
 use App\Adapters\In\Http\Requests\EmployeeFinance\RegisterEmployeeRequest;
 use App\Application\EmployeeFinance\UseCases\RegisterEmployeeHandler;
+use App\Core\Shared\Exceptions\DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
-use Throwable;
+use InvalidArgumentException;
 
 final class StoreEmployeeController extends Controller
 {
@@ -27,7 +28,7 @@ final class StoreEmployeeController extends Controller
                 isset($data['started_at']) && $data['started_at'] !== '' ? (string) $data['started_at'] : null,
                 isset($data['ended_at']) && $data['ended_at'] !== '' ? (string) $data['ended_at'] : null,
             );
-        } catch (Throwable $e) {
+        } catch (DomainException|InvalidArgumentException $e) {
             $message = trim($e->getMessage()) !== '' ? $e->getMessage() : 'Data karyawan gagal dibuat.';
 
             return back()

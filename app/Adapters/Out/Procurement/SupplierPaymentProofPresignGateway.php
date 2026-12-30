@@ -47,10 +47,17 @@ final class SupplierPaymentProofPresignGateway
         int $expiresInSeconds,
     ): ?array {
         try {
+            $options = ['ContentType' => (string) $file['mime_type']];
+            $declaredSize = (int) ($file['file_size_bytes'] ?? 0);
+
+            if ($declaredSize > 0) {
+                $options['ContentLength'] = $declaredSize;
+            }
+
             return $disk->temporaryUploadUrl(
                 (string) $file['storage_path'],
                 now()->addSeconds($expiresInSeconds),
-                ['ContentType' => (string) $file['mime_type']],
+                $options,
             );
         } catch (Throwable $exception) {
             $this->report(

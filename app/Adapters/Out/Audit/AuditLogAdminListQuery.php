@@ -20,7 +20,7 @@ final class AuditLogAdminListQuery
     public function paginate(AuditLogTableQuery $criteria, AuditLogAdminRowMapper $mapper): LengthAwarePaginator
     {
         $safePerPage = 20;
-        $page = max(1, $criteria->page());
+        $page = min(max(1, $criteria->page()), 250);
         $take = $page * $safePerPage;
         $legacyQuery = $criteria->source() === 'audit_events' ? null : $this->legacyQuery($criteria->q() ?? '');
         $eventQuery = $criteria->source() === 'audit_logs' ? null : $this->eventQuery($criteria->q() ?? '');

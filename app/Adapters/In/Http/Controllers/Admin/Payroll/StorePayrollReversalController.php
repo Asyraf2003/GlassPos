@@ -6,9 +6,10 @@ namespace App\Adapters\In\Http\Controllers\Admin\Payroll;
 
 use App\Adapters\In\Http\Requests\EmployeeFinance\ReversePayrollDisbursementRequest;
 use App\Application\EmployeeFinance\UseCases\ReversePayrollDisbursementHandler;
+use App\Core\Shared\Exceptions\DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Controller;
-use Throwable;
+use InvalidArgumentException;
 
 final class StorePayrollReversalController extends Controller
 {
@@ -25,7 +26,7 @@ final class StorePayrollReversalController extends Controller
                 (string) $data['reason'],
                 (string) $request->user()->getAuthIdentifier(),
             );
-        } catch (Throwable $e) {
+        } catch (DomainException|InvalidArgumentException $e) {
             $message = trim($e->getMessage()) !== '' ? $e->getMessage() : 'Pembatalan pencairan gaji gagal dicatat.';
 
             return back()

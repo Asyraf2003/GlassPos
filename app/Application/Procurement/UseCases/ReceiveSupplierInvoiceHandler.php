@@ -36,20 +36,21 @@ final class ReceiveSupplierInvoiceHandler
 
     public function handle(string $invoiceId, string $tanggal, array $lines): Result
     {
-        $voided = $this->voidedGuard->ensureNotVoided($invoiceId);
-
-        if ($voided->isFailure()) {
-            return $voided;
-        }
-
         $started = false;
         try {
             $this->transactions->begin();
             $started = true;
 
-            $inv = $this->invoices->getById(trim($invoiceId)) ?? throw new DomainException('Invoice tidak ditemukan.');
-            $date = DateTimeImmutable::createFromFormat('!Y-m-d', trim($tanggal)) ?: throw new DomainException('Tanggal tidak valid.');
+            $inv = $this->invoices->getByIdForUpdate(trim($invoiceId)) ?? throw new DomainException('Invoice tidak ditemukan.');
+            $voided = $this->voidedGuard->ensureNotVoided($inv->id());
+            if ($voided->isFailure()) {
+                $this->transactions->rollBack();
+                $started = false;
 
+                return $voided;
+            }
+
+            $date = DateTimeImmutable::createFromFormat('!Y-m-d', trim($tanggal)) ?: throw new DomainException('Tanggal tidak valid.');
             [$receipt, $movements] = $this->factory->build(
                 $inv->id(),
                 $date,
@@ -60,15 +61,12 @@ final class ReceiveSupplierInvoiceHandler
             $this->receiptWriter->create($receipt);
             $this->movementWriter->createMany($movements);
             $this->projection->applyMovements($movements);
-
             $this->audit->record('supplier_receipt_created', [
                 'receipt_id' => $receipt->id(),
                 'invoice_id' => $inv->id(),
                 'line_count' => count($receipt->lines()),
             ]);
-
             $this->invoiceProjection->syncInvoice($inv->id());
-
             $this->transactions->commit();
 
             return Result::success(['id' => $receipt->id()], 'Supplier receipt berhasil dibuat.');
