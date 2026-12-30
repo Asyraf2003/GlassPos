@@ -13,6 +13,12 @@ final class CashierSimpleWorkspaceAdversarialFinancialRegressionTest extends Tes
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2026-09-04 10:00:00');
+    }
+
     public function test_fresh_create_without_items_cannot_mutate_transaction_or_finance_state(): void
     {
         $this->loginAsKasir();
