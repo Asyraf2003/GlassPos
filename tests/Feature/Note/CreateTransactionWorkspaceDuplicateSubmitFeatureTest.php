@@ -16,6 +16,12 @@ final class CreateTransactionWorkspaceDuplicateSubmitFeatureTest extends TestCas
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2026-05-24 10:00:00');
+    }
+
     public function test_workspace_create_page_renders_hidden_idempotency_key_for_normal_submit(): void
     {
         $this->loginAsKasir();
