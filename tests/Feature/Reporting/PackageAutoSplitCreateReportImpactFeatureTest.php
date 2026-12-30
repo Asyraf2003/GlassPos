@@ -15,6 +15,12 @@ final class PackageAutoSplitCreateReportImpactFeatureTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2030-01-15 10:00:00');
+    }
+
     public function test_phase2_package_auto_split_store_stock_report_remains_valid_and_external_package_path_is_blocked(): void
     {
         $this->loginAsKasir();
